@@ -1,0 +1,121 @@
+<div class="page">
+  <div class="page-entete">
+    <div>
+      <h1>Rendez-vous</h1>
+      <p>Prélèvements au laboratoire ou à domicile. Capacité limitée par créneau (RG9).</p>
+    </div>
+    <div class="actions">
+      <button class="btn-icone" (click)="changerSemaine(-1)" aria-label="Semaine précédente"><span class="icone">chevron_left</span></button>
+      <span class="gras">Semaine du {{ lundi() | date: 'd MMMM yyyy' }}</span>
+      <button class="btn-icone" (click)="changerSemaine(1)" aria-label="Semaine suivante"><span class="icone">chevron_right</span></button>
+    </div>
+  </div>
+
+  @if (message(); as m) {
+    <div class="alerte" [class]="'alerte alerte--' + m.type" style="margin-bottom: 16px">
+      <span class="icone">{{ m.type === 'succes' ? 'check_circle' : 'error' }}</span>{{ m.texte }}
+    </div>
+  }
+
+  <div class="legende petit doux">
+    <span><i class="carre labo"></i>Au laboratoire</span>
+    <span><i class="carre domicile"></i>À domicile</span>
+    <span><i class="carre plein"></i>Créneau complet</span>
+    @if (auth.aLeRole('RECEPTIONNISTE')) { <span>· Cliquez sur un créneau libre pour réserver.</span> }
+  </div>
+
+  <!-- ===== Grille de la semaine ===== -->
+  <section class="carte carte--sans-marge agenda">
+    <div class="grille" [style.grid-template-columns]="'90px repeat(' + jours().length + ', minmax(140px, 1fr))'">
+      <div class="coin"></div>
+      @for (j of jours(); track j.date) {
+        <div class="jour" [class.aujourdhui]="j.date === aujourdhui">
+          <div class="jour__nom">{{ j.objet | date: 'EEE' }}</div>
+          <div class="jour__num">{{ j.objet | date: 'd' }}</div>
+        </div>
+      }
+
+      @for (p of plages(); track p) {
+        <div class="heure">{{ p.split('-')[0] }}</div>
+        @for (j of jours(); track j.date) {
+          @if (creneau(j.date, p); as c) {
+            <div class="case" [class.pleine]="estComplet(c)" [class.report]="modeReport() && !estComplet(c)" (click)="cliquerCreneau(c)">
+              @for (r of rdvDuCreneau(c); track r.id) {
+                <button class="evt" [class]="'evt evt--' + r.lieu.toLowerCase()" (click)="$event.stopPropagation(); selection.set(r)">
+                  <span class="evt__nom">{{ r.patientNom }}</span>
+                  <span class="evt__motif">{{ r.motif }}</span>
+                </button>
+              }
+              <div class="capacite">{{ c.nbReservations }}/{{ c.capacite }}</div>
+            </div>
+          } @else {
+            <div class="case vide-case"></div>
+          }
+        }
+      }
+    </div>
+  </section>
+</div>
+
+<!-- ===== Détail d'un rendez-vous ===== -->
+@if (selection(); as r) {
+  <div class="modale-fond" (click)="selection.set(null)">
+    <div class="modale" (click)="$event.stopPropagation()">
+      <h2>{{ r.patientNom }}</h2>
+      <div class="infos">
+        <div class="info"><span class="icone">schedule</span><div><div class="info__libelle">Créneau</div><div class="info__valeur">{{ r.date | date: 'EEEE d MMMM' }}, {{ r.heureDebut }} – {{ r.heureFin }}</div></div></div>
+        <div class="info"><span class="icone">place</span><div><div class="info__libelle">Lieu</div><div class="info__valeur"><app-badge [valeur]="r.lieu" /> {{ r.adresseDomicile }}</div></div></div>
+        <div class="info"><span class="icone">notes</span><div><div class="info__libelle">Motif</div><div class="info__valeur">{{ r.motif }}</div></div></div>
+        <div class="info"><span class="icone">flag</span><div><div class="info__libelle">Statut</div><div class="info__valeur"><app-badge [valeur]="r.statut" /></div></div></div>
+      </div>
+      <div class="modale__pied">
+        @if (auth.aLeRole('RECEPTIONNISTE') && r.statut !== 'ANNULE') {
+          <button class="btn btn--danger" (click)="annuler(r)">Annuler le RDV</button>
+          <button class="btn" (click)="commencerReport()">Reporter</button>
+          @if (r.statut === 'EN_ATTENTE' || r.statut === 'REPORTE') {
+            <button class="btn btn--vert" (click)="confirmer(r)">Confirmer</button>
+          }
+        } @else {
+          <button class="btn" (click)="selection.set(null)">Fermer</button>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<!-- ===== Réservation d'un créneau ===== -->
+@if (creneauChoisi(); as c) {
+  <div class="modale-fond" (click)="creneauChoisi.set(null)">
+    <form class="modale" (click)="$event.stopPropagation()" (ngSubmit)="reserver()">
+      <h2>Nouveau rendez-vous</h2>
+      <p class="doux">{{ c.date | date: 'EEEE d MMMM yyyy' }}, {{ c.heureDebut }} – {{ c.heureFin }} · {{ c.capacite - c.nbReservations }} place(s) restante(s)</p>
+      <div class="formulaire">
+        <div class="champ pleine">
+          <label>Patient *</label>
+          <select name="patient" [(ngModel)]="form.patientId">
+            <option [ngValue]="0" disabled>Choisir un patient…</option>
+            @for (p of patients(); track p.id) { <option [ngValue]="p.id">{{ p.nom }} {{ p.prenom }} – {{ p.numeroDossier }}</option> }
+          </select>
+        </div>
+        <div class="champ pleine">
+          <label>Lieu du prélèvement</label>
+          <div class="ligne">
+            <label class="case"><input type="radio" name="lieu" value="LABORATOIRE" [(ngModel)]="form.lieu" />Au laboratoire</label>
+            <label class="case"><input type="radio" name="lieu" value="DOMICILE" [(ngModel)]="form.lieu" />À domicile</label>
+          </div>
+        </div>
+        @if (form.lieu === 'DOMICILE') {
+          <div class="champ pleine">
+            <label>Adresse du domicile * (obligatoire)</label>
+            <input name="adresse" [(ngModel)]="form.adresseDomicile" placeholder="Quartier, repère, ville" />
+          </div>
+        }
+        <div class="champ pleine"><label>Motif</label><input name="motif" [(ngModel)]="form.motif" placeholder="ex. Bilan lipidique" /></div>
+      </div>
+      <div class="modale__pied">
+        <button type="button" class="btn" (click)="creneauChoisi.set(null)">Annuler</button>
+        <button type="submit" class="btn btn--primaire">Réserver</button>
+      </div>
+    </form>
+  </div>
+}

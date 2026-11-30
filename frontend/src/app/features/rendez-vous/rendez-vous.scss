@@ -1,0 +1,27 @@
+.legende { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; align-items: center;
+  span { display: inline-flex; align-items: center; gap: 6px; } }
+.carre { width: 12px; height: 12px; border-radius: 4px; display: inline-block;
+  &.labo { background: var(--primaire-clair); border: 1px solid var(--primaire); }
+  &.domicile { background: var(--violet-clair); border: 1px solid var(--violet); }
+  &.plein { background: repeating-linear-gradient(45deg, #eef2f7, #eef2f7 4px, #fff 4px, #fff 8px); border: 1px solid var(--bordure); } }
+
+.agenda { overflow-x: auto; }
+.grille { display: grid; min-width: 900px; }
+.coin, .jour, .heure, .case { border-bottom: 1px solid var(--bordure); border-right: 1px solid var(--bordure); }
+.jour { padding: 12px; text-align: center; background: #fafcff;
+  &.aujourdhui { background: var(--primaire-clair); .jour__num { background: var(--primaire); color: #fff; } } }
+.jour__nom { font-size: 12px; text-transform: uppercase; color: var(--texte-doux); font-weight: 700; }
+.jour__num { width: 32px; height: 32px; border-radius: 50%; margin: 4px auto 0; display: grid; place-items: center; font-weight: 800; }
+.heure { padding: 10px; font-size: 12px; font-weight: 700; color: var(--texte-doux); text-align: right; }
+.case { min-height: 92px; padding: 6px; display: flex; flex-direction: column; gap: 4px; position: relative; cursor: pointer;
+  &:hover { background: #fafcff; }
+  &.pleine { cursor: not-allowed; background: repeating-linear-gradient(45deg, #f6f8fb, #f6f8fb 6px, #fff 6px, #fff 12px); }
+  &.report:hover { background: var(--vert-clair); }
+  &.vide-case { background: #fbfbfc; cursor: default; } }
+.capacite { position: absolute; right: 6px; bottom: 4px; font-size: 10px; color: var(--texte-doux); }
+.evt { width: 100%; text-align: left; border: none; border-left: 3px solid; border-radius: 8px; padding: 6px 8px; font: inherit; cursor: pointer;
+  display: flex; flex-direction: column; gap: 1px;
+  &.evt--laboratoire { background: var(--primaire-clair); border-color: var(--primaire); }
+  &.evt--domicile { background: var(--violet-clair); border-color: var(--violet); } }
+.evt__nom { font-weight: 700; font-size: 12px; }
+.evt__motif { font-size: 11px; color: var(--texte-doux); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

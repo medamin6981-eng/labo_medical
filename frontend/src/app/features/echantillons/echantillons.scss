@@ -1,0 +1,4 @@
+.a-prelever { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.tuile { border: 1px solid var(--bordure); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.fin { justify-content: flex-end; }
+.puces { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }

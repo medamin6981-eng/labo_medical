@@ -1,0 +1,39 @@
+.demande {
+  display: grid; grid-template-columns: 64px minmax(0, 1.4fr) minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  padding: 10px 12px; border-radius: 12px; color: inherit;
+  & + .demande { margin-top: 6px; }
+  &:hover { background: var(--primaire-clair); text-decoration: none; }
+}
+.heure { background: var(--gris-clair); border-radius: 10px; padding: 8px 0; text-align: center; font-weight: 700; color: var(--primaire); }
+.examens { color: var(--texte-doux); }
+
+.file { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.file__case { border-radius: 12px; padding: 14px; text-align: center; }
+.file__nb { font-size: 26px; font-weight: 800; }
+.file__lib { font-size: 12px; font-weight: 600; }
+.file__case--gris { background: var(--gris-clair); color: var(--gris); }
+.file__case--orange { background: var(--orange-clair); color: var(--orange); }
+.file__case--bleu { background: var(--primaire-clair); color: var(--primaire); }
+.file__case--violet { background: var(--violet-clair); color: var(--violet); }
+
+.rdv { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--bordure);
+  &:first-of-type { border-top: none; } }
+.rdv__heure { font-weight: 700; color: var(--teal); background: var(--teal-clair); padding: 6px 10px; border-radius: 8px; }
+.rdv__texte { flex: 1; min-width: 0; }
+
+.recette { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.anneau {
+  --pct: 50;
+  width: 130px; height: 130px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0;
+  background: conic-gradient(var(--primaire) calc(var(--pct) * 1%), var(--teal) 0);
+  span { width: 96px; height: 96px; border-radius: 50%; background: #fff; display: grid; place-items: center;
+    text-align: center; font-weight: 800; font-size: 13px; padding: 6px; }
+}
+.legende { display: grid; gap: 10px; font-size: 13px;
+  div { display: flex; align-items: center; gap: 8px; }
+  strong { margin-left: auto; padding-left: 10px; } }
+.point { width: 10px; height: 10px; border-radius: 50%; &.bleu { background: var(--primaire); } &.teal { background: var(--teal); } }
+
+@media (max-width: 700px) {
+  .demande { grid-template-columns: 56px minmax(0, 1fr); .examens { display: none; } }
+}

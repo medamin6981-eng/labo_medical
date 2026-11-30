@@ -1,0 +1,54 @@
+<div class="app" [class.menu-ouvert]="menuOuvert()">
+  <!-- ===================== Menu latéral ===================== -->
+  <aside class="barre-laterale pas-imprimer">
+    <a class="logo" routerLink="/">
+      <span class="logo__icone"><span class="icone">biotech</span></span>
+      <span>
+        <span class="logo__nom">LaboSanté</span>
+        <span class="logo__sous">Laboratoire d'analyses</span>
+      </span>
+    </a>
+
+    <nav class="nav">
+      @for (e of entrees(); track e.lien) {
+        <a class="nav__lien" [routerLink]="e.lien" routerLinkActive="actif" (click)="menuOuvert.set(false)">
+          <span class="icone">{{ e.icone }}</span>
+          {{ e.libelle }}
+        </a>
+      }
+    </nav>
+
+    <div class="profil">
+      <app-avatar [nom]="nomComplet()" />
+      <div class="profil__texte">
+        <div class="profil__nom">{{ nomComplet() }}</div>
+        <div class="profil__role">{{ libelleRole() }}</div>
+      </div>
+      <button class="btn-icone" title="Se déconnecter" (click)="auth.deconnexion()">
+        <span class="icone">logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===================== Contenu ===================== -->
+  <div class="principal">
+    <header class="barre-haut pas-imprimer">
+      <button class="btn-icone bouton-menu" (click)="menuOuvert.set(!menuOuvert())" aria-label="Menu">
+        <span class="icone">menu</span>
+      </button>
+      <div class="salut">
+        <div class="salut__titre">Bonjour, {{ auth.utilisateur()?.prenom }} 👋</div>
+        <div class="salut__date">{{ dateDuJour }}</div>
+      </div>
+      <div class="barre-haut__droite">
+        <button class="btn-icone" title="Notifications"><span class="icone">notifications</span></button>
+      </div>
+    </header>
+
+    <main>
+      <router-outlet />
+    </main>
+  </div>
+
+  <div class="voile" (click)="menuOuvert.set(false)"></div>
+</div>

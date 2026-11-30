@@ -1,0 +1,15 @@
+.bandeau { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 26px 28px; border-radius: 18px; color: #fff; background: linear-gradient(120deg, var(--primaire), var(--teal));
+  h1 { font-size: 26px; }
+  p { margin: 6px 0 10px; opacity: 0.9; }
+  .badge { background: rgba(255, 255, 255, 0.2); color: #fff; } }
+.resultats { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.resultat { border: 1px solid var(--bordure); border-radius: 14px; padding: 16px; display: grid; gap: 8px;
+  transition: box-shadow 0.15s; &:hover { box-shadow: var(--ombre); } }
+.resultat__titre { font-weight: 700; }
+.petite { font-size: 14px; }
+.flex-1 { flex: 1; min-width: 0; }
+.rdv { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--bordure);
+  &:first-of-type { border-top: none; } }
+.rdv__date { width: 52px; text-align: center; border-radius: 12px; padding: 6px 0; background: var(--primaire-clair); color: var(--primaire); }
+.rdv__jour { font-size: 20px; font-weight: 800; line-height: 1; }

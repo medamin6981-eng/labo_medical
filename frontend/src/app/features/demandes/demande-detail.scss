@@ -1,0 +1,8 @@
+.retour { display: inline-flex; align-items: center; gap: 4px; color: var(--texte-doux); font-weight: 600; margin-bottom: 14px; }
+h1 { font-size: 22px; }
+.personne { color: inherit; &:hover { text-decoration: none; } }
+.montants { display: grid; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed var(--bordure); }
+.total { font-weight: 800; font-size: 16px; color: var(--primaire); }
+.echantillon { display: grid; gap: 6px; padding: 12px 0; border-top: 1px solid var(--bordure);
+  &:first-of-type { border-top: none; padding-top: 0; }
+  .btn { justify-self: start; } }

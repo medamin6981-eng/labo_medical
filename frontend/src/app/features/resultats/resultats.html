@@ -1,0 +1,124 @@
+<div class="page">
+  <div class="page-entete">
+    <div>
+      <h1>Résultats</h1>
+      <p>
+        @if (auth.aLeRole('TECHNICIEN')) { Saisie des valeurs mesurées : l'indicateur est calculé selon le sexe et l'âge du patient. }
+        @else { Validation biologique : un résultat validé est verrouillé et ne peut plus qu'être corrigé avec un motif. }
+      </p>
+    </div>
+  </div>
+
+  @if (message(); as m) {
+    <div class="alerte" [class]="'alerte alerte--' + m.type" style="margin-bottom: 16px">
+      <span class="icone">{{ m.type === 'succes' ? 'check_circle' : 'error' }}</span>{{ m.texte }}
+    </div>
+  }
+
+  <div class="onglets">
+    @for (o of onglets; track o.cle) {
+      <button class="onglet" [class.actif]="onglet() === o.cle" (click)="onglet.set(o.cle)">
+        {{ o.libelle }}<span class="compteur">{{ compter(o.cle) }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="pile">
+    @for (g of groupes(); track g.demandeId) {
+      <section class="carte carte--sans-marge">
+        <div class="carte__entete">
+          <h3>
+            <a class="mono" [routerLink]="['/demandes', g.demandeId]">{{ g.numero }}</a>
+            <span class="doux">·</span> {{ g.patient }}
+          </h3>
+          @if (onglet() === 'A_VALIDER' && auth.aLeRole('BIOLOGISTE')) {
+            <button class="btn btn--vert btn--petit" (click)="toutValider(g.liste)"><span class="icone">done_all</span>Tout valider</button>
+          }
+        </div>
+
+        <div class="tableau-conteneur mt">
+          <table class="tableau">
+            <thead>
+              <tr><th>Examen</th><th>Valeurs de référence</th><th>Résultat</th><th>Indicateur</th><th>Traçabilité</th><th class="droite"></th></tr>
+            </thead>
+            <tbody>
+              @for (r of g.liste; track r.id) {
+                <tr>
+                  <td><span class="mono gras">{{ r.examenCode }}</span><div class="doux petit">{{ r.examenLibelle }}</div></td>
+                  <td class="doux">{{ r.valeurMin !== null ? r.valeurMin + ' – ' + r.valeurMax + ' ' + r.unite : 'Qualitatif' }}</td>
+
+                  <!-- Saisie possible tant que le résultat n'est pas verrouillé (technicien) -->
+                  <td>
+                    @if (auth.aLeRole('TECHNICIEN') && !r.verrouille) {
+                      <div class="saisie">
+                        <input [(ngModel)]="brouillons[r.id]" placeholder="Valeur" (keyup.enter)="saisir(r)" />
+                        <span class="doux petit">{{ r.unite }}</span>
+                      </div>
+                    } @else {
+                      <span class="gras">{{ r.valeur ?? '—' }}</span> <span class="doux">{{ r.unite }}</span>
+                    }
+                  </td>
+
+                  <td>
+                    @if (r.verrouille || !auth.aLeRole('TECHNICIEN')) {
+                      @if (r.indicateur) { <app-badge [valeur]="r.indicateur" /> } @else { — }
+                    } @else {
+                      @if (apercu(r); as i) { <app-badge [valeur]="i" /> } @else { <span class="doux">—</span> }
+                    }
+                  </td>
+
+                  <td class="petit doux">
+                    @if (r.technicienNom) { <div>Saisi par {{ r.technicienNom }} · {{ r.dateSaisie | date: 'dd/MM HH:mm' }}</div> }
+                    @if (r.biologisteNom) { <div><span class="icone petite">lock</span> Validé par {{ r.biologisteNom }}</div> }
+                    @if (r.versions.length) { <div class="badge badge--orange">{{ r.versions.length }} correction(s)</div> }
+                  </td>
+
+                  <td class="droite">
+                    @if (auth.aLeRole('TECHNICIEN') && !r.verrouille) {
+                      <button class="btn btn--petit btn--primaire" (click)="saisir(r)">Enregistrer</button>
+                    }
+                    @if (auth.aLeRole('BIOLOGISTE') && r.valeur !== null && !r.verrouille) {
+                      <button class="btn btn--petit btn--vert" (click)="valider(r)"><span class="icone">verified</span>Valider</button>
+                    }
+                    @if (auth.aLeRole('BIOLOGISTE') && r.verrouille) {
+                      <button class="btn btn--petit" (click)="ouvrirCorrection(r)"><span class="icone">edit</span>Corriger</button>
+                    }
+                  </td>
+                </tr>
+                @if (r.versions.length && onglet() === 'VALIDES') {
+                  <tr class="historique">
+                    <td colspan="6">
+                      @for (v of r.versions; track v.id) {
+                        <div class="petit">↺ {{ v.dateModif | date: 'dd/MM HH:mm' }} – {{ v.auteurNom }} : ancienne valeur <strong>{{ v.ancienneValeur }}</strong> (motif : {{ v.motif }})</div>
+                      }
+                    </td>
+                  </tr>
+                }
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    } @empty {
+      <section class="carte vide"><span class="icone">task_alt</span>Rien à traiter dans cet onglet.</section>
+    }
+  </div>
+</div>
+
+<!-- ===== Correction d'un résultat validé (RG6) ===== -->
+@if (aCorriger(); as r) {
+  <div class="modale-fond" (click)="aCorriger.set(null)">
+    <div class="modale" (click)="$event.stopPropagation()">
+      <h2>Corriger {{ r.examenCode }} – {{ r.patientNom }}</h2>
+      <div class="alerte alerte--info">L'ancienne valeur ({{ r.valeur }} {{ r.unite }}) sera conservée dans l'historique avec votre nom, la date et le motif.</div>
+      <div class="formulaire mt">
+        <div class="champ"><label>Nouvelle valeur *</label><input [(ngModel)]="correction.valeur" /></div>
+        <div class="champ pleine"><label>Motif de la correction *</label><textarea [(ngModel)]="correction.motif"></textarea></div>
+      </div>
+      <div class="modale__pied">
+        <button class="btn" (click)="aCorriger.set(null)">Annuler</button>
+        <button class="btn btn--primaire" (click)="corriger()" [disabled]="!correction.valeur || !correction.motif.trim()">Enregistrer la correction</button>
+      </div>
+    </div>
+  </div>
+}

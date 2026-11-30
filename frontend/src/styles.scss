@@ -1,1 +1,285 @@
-/* You can add global styles to this file, and also import other style files */
+/* ==========================================================================
+   THÈME GLOBAL – LaboSanté
+   Inspiré des maquettes choisies (LifeCare, Sadax, ProvoHeal) : fond clair,
+   cartes blanches arrondies, bleu médical + vert d'eau.
+   Toutes les couleurs sont des variables : on change le thème ici seulement.
+   ========================================================================== */
+:root {
+  --primaire: #2563eb;
+  --primaire-fonce: #1d4ed8;
+  --primaire-clair: #eaf1ff;
+  --teal: #0d9488;
+  --teal-clair: #e6f6f4;
+  --vert: #16a34a;
+  --vert-clair: #e8f7ee;
+  --orange: #d97706;
+  --orange-clair: #fff4e0;
+  --rouge: #dc2626;
+  --rouge-clair: #fdecec;
+  --violet: #7c3aed;
+  --violet-clair: #f1ebff;
+  --gris: #64748b;
+  --gris-clair: #f1f4f8;
+
+  --fond: #f4f7fb;
+  --surface: #ffffff;
+  --texte: #0f172a;
+  --texte-doux: #64748b;
+  --bordure: #e5eaf2;
+
+  --rayon: 14px;
+  --rayon-petit: 10px;
+  --ombre: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
+  --police: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--police);
+  font-size: 14px;
+  color: var(--texte);
+  background: var(--fond);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, h4 { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+a { color: var(--primaire); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* Icônes Google « Material Symbols » : <span class="icone">home</span> */
+.icone {
+  font-family: 'Material Symbols Rounded';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  display: inline-block;
+  white-space: nowrap;
+  -webkit-font-feature-settings: 'liga';
+  font-feature-settings: 'liga';
+  vertical-align: middle;
+}
+
+/* ------------------------------ Mise en page ----------------------------- */
+.page { padding: 24px 28px 40px; max-width: 1400px; }
+.page-entete {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px; flex-wrap: wrap; margin-bottom: 20px;
+  h1 { font-size: 24px; }
+  p { margin: 4px 0 0; color: var(--texte-doux); }
+}
+.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.grille-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.grille-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.grille-principale { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; }
+.pile { display: flex; flex-direction: column; gap: 20px; }
+.ligne { display: flex; align-items: center; gap: 10px; }
+.entre { justify-content: space-between; }
+.doux { color: var(--texte-doux); }
+.petit { font-size: 12px; }
+.gras { font-weight: 700; }
+.mono { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.mt { margin-top: 16px; }
+
+/* --------------------------------- Cartes -------------------------------- */
+.carte {
+  background: var(--surface);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  padding: 20px;
+}
+.carte--sans-marge { padding: 0; overflow: hidden; }
+.carte__entete {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-bottom: 16px;
+  h2, h3 { font-size: 16px; display: flex; align-items: center; gap: 8px; }
+}
+.carte--sans-marge .carte__entete { padding: 18px 20px 0; }
+
+/* Cartes de statistiques (rangée du haut du tableau de bord) */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.stat {
+  display: flex; gap: 14px; align-items: center;
+  .stat__icone {
+    width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--primaire-clair); color: var(--primaire);
+    .icone { font-size: 24px; }
+  }
+  .stat__libelle { color: var(--texte-doux); font-size: 13px; }
+  .stat__valeur { font-size: 24px; font-weight: 800; margin-top: 2px; }
+  &.stat--vert .stat__icone { background: var(--vert-clair); color: var(--vert); }
+  &.stat--orange .stat__icone { background: var(--orange-clair); color: var(--orange); }
+  &.stat--violet .stat__icone { background: var(--violet-clair); color: var(--violet); }
+  &.stat--teal .stat__icone { background: var(--teal-clair); color: var(--teal); }
+}
+
+/* -------------------------------- Boutons -------------------------------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 40px; padding: 0 16px; border-radius: var(--rayon-petit);
+  border: 1px solid var(--bordure); background: var(--surface); color: var(--texte);
+  font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, transform 0.05s;
+  &:hover { background: var(--gris-clair); text-decoration: none; }
+  &:active { transform: translateY(1px); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+  .icone { font-size: 18px; }
+}
+.btn--primaire { background: var(--primaire); border-color: var(--primaire); color: #fff;
+  &:hover { background: var(--primaire-fonce); } }
+.btn--vert { background: var(--vert); border-color: var(--vert); color: #fff;
+  &:hover { background: #12863d; } }
+.btn--danger { color: var(--rouge); border-color: #f5c2c2;
+  &:hover { background: var(--rouge-clair); } }
+.btn--fantome { border-color: transparent; background: transparent; }
+.btn--petit { height: 32px; padding: 0 12px; font-size: 13px; }
+.btn--bloc { width: 100%; }
+.btn-icone {
+  width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--bordure);
+  background: var(--surface); display: inline-grid; place-items: center; cursor: pointer; color: var(--texte-doux);
+  &:hover { background: var(--gris-clair); color: var(--texte); }
+}
+
+/* --------------------------------- Badges -------------------------------- */
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.badge--bleu { background: var(--primaire-clair); color: var(--primaire); }
+.badge--vert { background: var(--vert-clair); color: var(--vert); }
+.badge--orange { background: var(--orange-clair); color: var(--orange); }
+.badge--rouge { background: var(--rouge-clair); color: var(--rouge); }
+.badge--violet { background: var(--violet-clair); color: var(--violet); }
+.badge--teal { background: var(--teal-clair); color: var(--teal); }
+.badge--gris { background: var(--gris-clair); color: var(--gris); }
+
+/* --------------------------------- Avatar -------------------------------- */
+.avatar {
+  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0;
+  display: inline-grid; place-items: center; font-weight: 700; font-size: 13px;
+  background: linear-gradient(135deg, #dbe8ff, #d3f3ee); color: var(--primaire-fonce);
+}
+.avatar--petit { width: 30px; height: 30px; font-size: 11px; }
+.personne { display: flex; align-items: center; gap: 10px;
+  .personne__nom { font-weight: 600; }
+  .personne__sous { color: var(--texte-doux); font-size: 12px; } }
+
+/* -------------------------------- Tableaux ------------------------------- */
+.tableau-conteneur { overflow-x: auto; }
+table.tableau {
+  width: 100%; border-collapse: collapse;
+  th {
+    text-align: left; font-size: 12px; font-weight: 600; color: var(--texte-doux);
+    background: #f8fafc; padding: 12px 16px; border-bottom: 1px solid var(--bordure); white-space: nowrap;
+  }
+  td { padding: 12px 16px; border-bottom: 1px solid var(--bordure); vertical-align: middle; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fafcff; }
+  tr.cliquable { cursor: pointer; }
+  tr.ligne--alerte td:first-child { box-shadow: inset 3px 0 0 var(--rouge); }
+  .droite { text-align: right; }
+}
+
+/* ------------------------------ Formulaires ------------------------------ */
+.champ { display: flex; flex-direction: column; gap: 6px;
+  label { font-size: 13px; font-weight: 600; }
+  .aide { font-size: 12px; color: var(--texte-doux); } }
+.formulaire { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px;
+  .pleine { grid-column: 1 / -1; } }
+input, select, textarea {
+  font: inherit; color: var(--texte); background: #f8fafc;
+  border: 1px solid var(--bordure); border-radius: var(--rayon-petit);
+  height: 42px; padding: 0 12px; width: 100%; outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  &:focus { border-color: var(--primaire); background: #fff; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+}
+textarea { height: auto; min-height: 80px; padding: 10px 12px; resize: vertical; }
+input[type='checkbox'], input[type='radio'] { width: 16px; height: 16px; accent-color: var(--primaire); }
+.case { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500; }
+
+.recherche { position: relative; min-width: 260px;
+  .icone { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--texte-doux); }
+  input { padding-left: 40px; background: var(--surface); } }
+
+/* -------------------------------- Onglets -------------------------------- */
+.onglets { display: flex; gap: 4px; border-bottom: 1px solid var(--bordure); margin-bottom: 16px; flex-wrap: wrap; }
+.onglet {
+  background: none; border: none; font: inherit; font-weight: 600; color: var(--texte-doux);
+  padding: 10px 14px; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+  .compteur { margin-left: 6px; font-size: 11px; background: var(--gris-clair); padding: 1px 7px; border-radius: 99px; }
+  &.actif { color: var(--primaire); border-bottom-color: var(--primaire);
+    .compteur { background: var(--primaire-clair); color: var(--primaire); } }
+}
+
+/* ------------------------------ Messages --------------------------------- */
+.alerte { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--rayon-petit); font-size: 13px; }
+.alerte--erreur { background: var(--rouge-clair); color: #991b1b; }
+.alerte--succes { background: var(--vert-clair); color: #166534; }
+.alerte--info { background: var(--primaire-clair); color: var(--primaire-fonce); }
+.vide { text-align: center; color: var(--texte-doux); padding: 36px 16px;
+  .icone { font-size: 40px; display: block; margin: 0 auto 8px; opacity: 0.5; } }
+
+/* -------------------------------- Fenêtre modale ------------------------- */
+.modale-fond {
+  position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 50;
+  display: grid; place-items: center; padding: 16px;
+}
+.modale { background: var(--surface); border-radius: 18px; width: min(560px, 100%); max-height: 90vh; overflow: auto;
+  padding: 24px; box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+  h2 { font-size: 18px; margin-bottom: 16px; }
+  .modale__pied { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; } }
+
+/* --------------------- Frise des statuts d'une demande (RG4) ------------- */
+.frise { display: flex; align-items: flex-start; gap: 0; overflow-x: auto; padding: 4px 0; }
+.frise__etape { flex: 1; min-width: 110px; text-align: center; position: relative;
+  &::before { content: ''; position: absolute; top: 15px; left: -50%; width: 100%; height: 3px; background: var(--bordure); z-index: 0; }
+  &:first-child::before { display: none; }
+  .frise__point { position: relative; z-index: 1; width: 32px; height: 32px; margin: 0 auto 8px; border-radius: 50%;
+    display: grid; place-items: center; background: var(--gris-clair); color: var(--texte-doux); border: 3px solid #fff;
+    box-shadow: 0 0 0 1px var(--bordure); .icone { font-size: 16px; } }
+  .frise__nom { font-weight: 600; font-size: 13px; }
+  .frise__acteur { font-size: 11px; color: var(--texte-doux); }
+  &.faite::before, &.courante::before { background: var(--primaire); }
+  &.faite .frise__point { background: var(--primaire); color: #fff; }
+  &.courante .frise__point { background: #fff; color: var(--primaire); box-shadow: 0 0 0 2px var(--primaire); }
+}
+
+/* --------------------------- Informations clé/valeur --------------------- */
+.infos { display: grid; gap: 14px;
+  .info { display: flex; gap: 12px; align-items: flex-start;
+    .icone { color: var(--texte-doux); }
+    .info__libelle { font-size: 12px; color: var(--texte-doux); }
+    .info__valeur { font-weight: 600; } } }
+
+/* --------------------------------- Divers -------------------------------- */
+.chargement { display: grid; place-items: center; padding: 40px; color: var(--texte-doux); }
+.puce-urgent { display: inline-flex; align-items: center; gap: 2px; color: var(--rouge); font-weight: 700; font-size: 12px;
+  .icone { font-size: 16px; } }
+.lien-ligne { font-weight: 600; color: var(--primaire); }
+
+/* ------------------------------- Responsive ------------------------------ */
+@media (max-width: 1100px) {
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grille-principale, .grille-3 { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .page { padding: 16px; }
+  .stats, .grille-2, .formulaire { grid-template-columns: minmax(0, 1fr); }
+  .recherche { min-width: 0; width: 100%; }
+}
+
+/* ------------------------------- Impression ------------------------------ */
+@media print {
+  body { background: #fff; }
+  .pas-imprimer { display: none !important; }
+  .page { padding: 0; }
+  .carte { box-shadow: none; border: none; }
+}
+
+/* Impression d'une étiquette : on n'imprime QUE l'étiquette. */
+@media print {
+  body:has(app-etiquette) .page,
+  body:has(app-etiquette) .barre-laterale,
+  body:has(app-etiquette) .barre-haut { display: none !important; }
+}

@@ -1,59 +1,101 @@
-# Frontend
+# Front-end – LaboSanté (Angular)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+Application Angular du projet **Gestion d'un laboratoire d'analyses médicales** (ENSPD, GL4).
 
-## Development server
-
-To start a local development server, run:
+## Lancer l'application
 
 ```bash
-ng serve
+cd frontend
+npm install        # première fois seulement
+ng serve -o        # http://localhost:4200
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Par défaut, le front fonctionne **sans back-end**, avec des données fictives (`src/app/core/mock/mock-db.ts`).
 
-## Code scaffolding
+**Comptes de démonstration** (mot de passe `demo1234`) :
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+| Email | Rôle |
+|---|---|
+| admin@labo.cm | Administrateur |
+| reception@labo.cm | Réceptionniste |
+| preleveur@labo.cm | Préleveur |
+| technicien@labo.cm | Technicien |
+| biologiste@labo.cm | Biologiste |
+| patient@labo.cm | Patient (portail) |
 
-```bash
-ng generate component component-name
+> Les données fictives se réinitialisent à chaque rechargement de la page.
+
+## Brancher le vrai back-end
+
+Dans `src/app/core/api/api.config.ts` :
+
+```ts
+export const API_CONFIG = {
+  url: 'http://localhost:8080/api',
+  utiliserDonneesFictives: false,   // ← passer à false
+};
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Côté Spring Boot, il faut autoriser le CORS pour `http://localhost:4200`.
 
-```bash
-ng generate --help
+## Organisation du code
+
+```
+src/app/
+  core/
+    models/        enums.ts + models.ts : forme EXACTE du JSON (= diagrammes de classes)
+    api/           api.config.ts (URL) + api.service.ts (point d'entrée HTTP unique)
+    services/      un service par module ; chaque méthode indique la route REST appelée
+    auth/          intercepteur JWT + gardes de routes par rôle
+    mock/          mock-db.ts : fausse API qui applique les règles RG1 à RG12
+  layout/          menu latéral + barre du haut (menu filtré par rôle)
+  shared/          badges, avatar, pipe FCFA, code-barres Code 128
+  features/        un dossier par écran (patients, demandes, echantillons, …)
 ```
 
-## Building
+## Contrat d'API attendu (pour le back-end)
 
-To build the project run:
+Toutes les routes commencent par `/api`. Le jeton est envoyé dans
+`Authorization: Bearer <jeton>`. Les noms de champs JSON sont ceux de
+`core/models/models.ts` (camelCase, mêmes noms que le diagramme de classes).
+Les énumérations circulent en texte (`"EN_ANALYSE"`, `"CONFORME"`…).
+En cas d'erreur métier, renvoyer un code 4xx avec `{ "message": "…" }` : le message est affiché tel quel.
 
-```bash
-ng build
-```
+| Module | Méthode et route | Corps envoyé | Réponse |
+|---|---|---|---|
+| M1 | `POST /auth/login` | `{ email, motDePasse }` | `{ token, utilisateur }` |
+| M1 | `GET /utilisateurs` · `POST /utilisateurs` | `{ nom, prenom, email, role, motDePasse }` | `Utilisateur` |
+| M1 | `PATCH /utilisateurs/{id}/actif` | – | `Utilisateur` |
+| M1 | `GET /journal-audit` | – | `JournalAudit[]` |
+| M2 | `GET /patients?recherche=` · `GET /patients/{id}` | – | `Patient[]` / `Patient` |
+| M2 | `POST /patients` · `PUT /patients/{id}` | `PatientRequest` | `Patient` (numeroDossier généré, RG1) |
+| M2 | `PATCH /patients/{id}/actif` | – | `Patient` (RG12) |
+| M2 | `GET /patients/{id}/demandes` · `GET /patients/{id}/rendez-vous` | – | historique |
+| M3 | `GET /examens` · `GET /familles-examens` · `GET /bilans` | – | listes |
+| M3 | `POST /examens` · `PATCH /examens/{id}/actif` | `Examen` | `Examen` |
+| M4 | `GET /demandes` · `GET /demandes/{id}` | – | `Demande[]` / `Demande` |
+| M4 | `POST /demandes` | `{ patientId, medecinPrescripteur, urgence, examenIds }` | `Demande` (parts calculées, RG11) |
+| M4 | `PATCH /demandes/{id}/statut` | `{ statut }` | `Demande` (ordre RG4 contrôlé) |
+| M5 | `GET /creneaux?debut=&fin=` | – | `Creneau[]` (avec `nbReservations`) |
+| M5 | `GET /rendez-vous` · `POST /rendez-vous` | `RendezVousRequest` | `RendezVous` (RG9) |
+| M5 | `PATCH /rendez-vous/{id}` | `{ action: CONFIRMER \| ANNULER \| REPORTER, creneauId? }` | `RendezVous` |
+| M6 | `GET /echantillons` · `GET /demandes/{id}/echantillons` | – | `Echantillon[]` |
+| M6 | `POST /echantillons` | `{ demandeId }` | `Echantillon` (identifiant ECH-aaaa-nnnnnn, RG3) |
+| M6 | `PATCH /echantillons/{id}/reception` · `/conforme` · `/rejet` | `{ motif }` pour le rejet | `Echantillon` (RG10) |
+| M7 | `GET /resultats` · `GET /demandes/{id}/resultats` | – | `Resultat[]` |
+| M7 | `PUT /resultats/{id}` | `{ valeur }` | `Resultat` (indicateur RG8) |
+| M7 | `POST /resultats/{id}/validation` | – | `Resultat` verrouillé (RG5, RG6) |
+| M7 | `POST /resultats/{id}/corrections` | `{ valeur, motif }` | `Resultat` + `VersionResultat` (RG6) |
+| M8 | `GET /demandes/{id}/compte-rendu` · `GET /demandes/{id}/rapport` | – | `CompteRendu` / PDF |
+| M9 | `GET /portail/moi` · `/portail/resultats` · `/portail/rendez-vous` | – | données du patient connecté (RG7) |
+| M9 | `GET /portail/resultats/{id}` | – | passe la demande à `REMISE` (T5) |
+| M10 | `GET /assurances` · `POST /assurances` · `POST /conventions` | `{ nom, contact }` / `Convention` | listes |
+| – | `GET /tableau-de-bord` | – | `StatistiquesJour` |
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+Le fichier `core/mock/mock-db.ts` montre, fonction par fonction, ce que chaque route doit faire (règles de gestion comprises).
 
-## Running unit tests
+## Maquettes utilisées
 
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+Inspirations Pinterest / Dribbble : LifeCare (tableau de bord), BonSanté (connexion),
+Dentalica et ProvoHeal (fiche patient), Sadax (listes), Youcare (agenda),
+medux (portail patient).

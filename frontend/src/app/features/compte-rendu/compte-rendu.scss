@@ -1,0 +1,34 @@
+.barre-outils { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.feuille { background: #fff; max-width: 860px; margin: 0 auto; padding: 40px 44px; border-radius: 6px;
+  box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08); border: 1px solid var(--bordure); }
+.feuille__entete { display: flex; justify-content: space-between; gap: 20px; padding-bottom: 18px;
+  border-bottom: 3px solid var(--teal); }
+.labo { display: flex; gap: 12px; align-items: center; }
+.labo__logo { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--primaire), var(--teal)); }
+.labo__nom { font-size: 20px; font-weight: 800; }
+.droite { text-align: right; }
+.titre { font-weight: 800; color: var(--teal); letter-spacing: 0.04em; }
+.bloc-patient { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 20px; margin: 20px 0; padding: 16px;
+  background: #f8fafc; border-radius: 10px;
+  div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; } }
+.resultats { width: 100%; border-collapse: collapse; font-size: 13px;
+  th { text-align: left; background: var(--teal); color: #fff; padding: 9px 10px; }
+  td { padding: 10px; border-bottom: 1px solid var(--bordure); }
+  .valeur { font-weight: 800; font-size: 14px; }
+  .hors-norme .valeur { color: var(--rouge); }
+  .fleche { margin-left: 4px; } }
+.commentaire { margin-top: 20px; padding: 14px 16px; border-left: 4px solid var(--primaire); background: var(--primaire-clair);
+  border-radius: 6px; p { margin: 6px 0 0; font-size: 13px; } }
+.feuille__pied { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-top: 40px; }
+.signature { text-align: center; min-width: 200px; border-top: 1px solid var(--texte); padding-top: 8px; }
+.signature__nom { font-weight: 800; font-family: 'Segoe Script', 'Brush Script MT', cursive; font-size: 18px; }
+@media (max-width: 700px) {
+  .feuille { padding: 20px; }
+  .bloc-patient { grid-template-columns: 1fr 1fr; }
+  .resultats { display: block; overflow-x: auto; }
+}
+@media print {
+  .feuille { box-shadow: none; border: none; padding: 0; max-width: none; }
+  .resultats th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
