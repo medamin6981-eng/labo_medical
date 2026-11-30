@@ -37,3 +37,13 @@
 @media (max-width: 700px) {
   .demande { grid-template-columns: 56px minmax(0, 1fr); .examens { display: none; } }
 }
+
+/* Partagé par tous les tableaux de bord */
+.raccourcis { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+.tache { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; color: inherit;
+  & + .tache { border-top: 1px solid var(--bordure); border-radius: 0; }
+  &:hover { background: #fafcff; text-decoration: none; } }
+.tache__texte { flex: 1; min-width: 0; }
+.barre { height: 8px; border-radius: 99px; background: var(--gris-clair); overflow: hidden;
+  span { display: block; height: 100%; background: var(--primaire); border-radius: 99px; } }
+.adresse { display: flex; gap: 6px; align-items: center; color: var(--violet); font-size: 12px; font-weight: 600; }

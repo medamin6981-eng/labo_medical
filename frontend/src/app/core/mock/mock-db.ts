@@ -84,7 +84,7 @@ const utilisateurs: Utilisateur[] = [
   { id: 2, nom: 'NGO BATA', prenom: 'Esther', email: 'reception@labo.cm', role: 'RECEPTIONNISTE', actif: true },
   { id: 3, nom: 'FOTSO', prenom: 'Didier', email: 'preleveur@labo.cm', role: 'PRELEVEUR', actif: true },
   { id: 4, nom: 'EKANI', prenom: 'Sandrine', email: 'technicien@labo.cm', role: 'TECHNICIEN', actif: true },
-  { id: 5, nom: 'Dr TCHOUA', prenom: 'Martin', email: 'biologiste@labo.cm', role: 'BIOLOGISTE', actif: true },
+  { id: 5, nom: 'TCHOUA', prenom: 'Martin', email: 'biologiste@labo.cm', role: 'BIOLOGISTE', actif: true },
   { id: 6, nom: 'ATANGANA', prenom: 'Joseph', email: 'patient@labo.cm', role: 'PATIENT', actif: true },
 ];
 /** Compte portail ↔ dossier patient (patient.utilisateur_id dans le MLD). */
@@ -311,7 +311,7 @@ function amorcer() {
     if (cible >= 3) d.statut = 'RESULTATS_SAISIS';
     if (cible >= 4) {
       resultats.filter((r) => r.demandeId === d.id).forEach((r) => {
-        r.verrouille = true; r.biologisteNom = 'Martin Dr TCHOUA'; r.dateValidation = moment(s.jourDecal, '16:00');
+        r.verrouille = true; r.biologisteNom = 'Martin TCHOUA'; r.dateValidation = moment(s.jourDecal, '16:00');
       });
       d.statut = 'VALIDEE';
       comptesRendus.push({ id: ++idCR, demandeId: d.id, dateGeneration: moment(s.jourDecal, '16:05'), signataireNom: 'Dr Martin TCHOUA', cheminPDF: `/rapports/${d.numero}.pdf` });
@@ -365,7 +365,22 @@ let idCreneau = 0, idRdv = 0;
   }
 })();
 
-tracer('CONNEXION', 'Utilisateur', 2, 'Ouverture de session');
+/* Quelques lignes d'historique pour que le journal d'audit ne soit pas vide. */
+(function amorcerJournal() {
+  const exemples: [number, string, string, number, string][] = [
+    [2, 'CREATION_PATIENT', 'Patient', 7, 'PAT-2026-00007'],
+    [2, 'CREATION_DEMANDE', 'Demande', 7, 'DEM-2026-00037 – 3 examen(s)'],
+    [3, 'PRELEVEMENT', 'Echantillon', 6, 'ECH-2026-000126'],
+    [4, 'SAISIE_RESULTAT', 'Resultat', 7, 'CREA = 15.6'],
+    [5, 'VALIDATION_RESULTAT', 'Resultat', 3, 'HB'],
+    [1, 'CREATION_EXAMEN', 'Examen', 9, 'ECBU'],
+  ];
+  for (const [uid, action, entite, idEntite, details] of exemples) {
+    courant = utilisateurs.find((u) => u.id === uid) ?? null;
+    tracer(action, entite, idEntite, details);
+  }
+  courant = null;
+})();
 
 /* ========================================================================= */
 /* API FICTIVE : une fonction par route REST (mêmes noms que les services).  */

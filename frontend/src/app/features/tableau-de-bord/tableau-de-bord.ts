@@ -1,84 +1,64 @@
-import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
-import { StatutDemande } from '../../core/models/enums';
-import { Demande, Patient, RendezVous, StatistiquesJour } from '../../core/models/models';
-import { DemandeService } from '../../core/services/demande.service';
-import { PatientService } from '../../core/services/patient.service';
-import { RendezVousService } from '../../core/services/rendez-vous.service';
+import { Component, computed, inject } from '@angular/core';
 import { AuthService } from '../../core/services/auth.service';
-import { aujourdhui, calculerAge } from '../../shared/libelles';
-import { Avatar, Badge, FcfaPipe } from '../../shared/ui';
+import { LIBELLES_ROLES } from '../../shared/libelles';
+import { TdbAdmin } from './tdb-admin';
+import { TdbBiologiste } from './tdb-biologiste';
+import { TdbPreleveur } from './tdb-preleveur';
+import { TdbReception } from './tdb-reception';
+import { TdbTechnicien } from './tdb-technicien';
 
-/** Tableau de bord du personnel (maquette « LifeCare »). */
+/**
+ * TABLEAU DE BORD – page d'accueil du personnel.
+ *
+ * Le rôle de l'utilisateur connecté (renvoyé par POST /api/auth/login et
+ * gardé dans AuthService) décide quel tableau de bord est affiché :
+ * chacun ne voit que ce qu'il a à faire.
+ *   ADMIN          → tdb-admin.ts       (supervision, comptes, journal)
+ *   RECEPTIONNISTE → tdb-reception.ts   (accueil, demandes, rendez-vous)
+ *   PRELEVEUR      → tdb-preleveur.ts   (prélèvements, tournée à domicile)
+ *   TECHNICIEN     → tdb-technicien.ts  (échantillons, saisie des résultats)
+ *   BIOLOGISTE     → tdb-biologiste.ts  (validation, résultats hors normes)
+ * Le PATIENT n'a pas de tableau de bord : il arrive sur son portail (M9).
+ */
 @Component({
   selector: 'app-tableau-de-bord',
-  imports: [RouterLink, DatePipe, Badge, Avatar, FcfaPipe],
-  templateUrl: './tableau-de-bord.html',
-  styleUrl: './tableau-de-bord.scss',
+  imports: [TdbAdmin, TdbReception, TdbPreleveur, TdbTechnicien, TdbBiologiste],
+  template: `
+    <div class="page">
+      <div class="page-entete">
+        <div>
+          <h1>Tableau de bord <span class="badge badge--bleu">{{ libelleRole() }}</span></h1>
+          <p>{{ sousTitre() }}</p>
+        </div>
+      </div>
+
+      @switch (auth.role()) {
+        @case ('ADMIN') { <app-tdb-admin /> }
+        @case ('RECEPTIONNISTE') { <app-tdb-reception /> }
+        @case ('PRELEVEUR') { <app-tdb-preleveur /> }
+        @case ('TECHNICIEN') { <app-tdb-technicien /> }
+        @case ('BIOLOGISTE') { <app-tdb-biologiste /> }
+      }
+    </div>
+  `,
+  styles: `h1 { display: flex; align-items: center; gap: 10px; } h1 .badge { font-size: 13px; }`,
 })
 export class TableauDeBord {
-  private readonly demandeService = inject(DemandeService);
-  private readonly patientService = inject(PatientService);
-  private readonly rdvService = inject(RendezVousService);
   protected readonly auth = inject(AuthService);
 
-  protected readonly stats = signal<StatistiquesJour | null>(null);
-  protected readonly demandes = signal<Demande[]>([]);
-  protected readonly patients = signal<Patient[]>([]);
-  protected readonly rendezVous = signal<RendezVous[]>([]);
-  protected readonly calculerAge = calculerAge;
-
-  /** File de travail : nombre de demandes à chaque étape (RG4). */
-  protected readonly file = computed(() => {
-    const compter = (s: StatutDemande) => this.demandes().filter((d) => d.statut === s).length;
-    return [
-      { libelle: 'À prélever', valeur: compter('CREEE'), classe: 'gris' },
-      { libelle: 'Prélevées', valeur: compter('PRELEVEE'), classe: 'orange' },
-      { libelle: 'En analyse', valeur: compter('EN_ANALYSE'), classe: 'bleu' },
-      { libelle: 'À valider', valeur: compter('RESULTATS_SAISIS'), classe: 'violet' },
-    ];
+  protected readonly libelleRole = computed(() => {
+    const r = this.auth.role();
+    return r ? LIBELLES_ROLES[r] : '';
   });
 
-  /** Demandes créées aujourd'hui (les plus récentes d'abord). */
-  protected readonly demandesDuJour = computed(() => {
-    const auj = aujourdhui();
-    return this.demandes().filter((d) => d.dateCreation.startsWith(auj)).slice(0, 6);
+  protected readonly sousTitre = computed(() => {
+    switch (this.auth.role()) {
+      case 'ADMIN': return "Vue d'ensemble du laboratoire, des comptes et de la traçabilité.";
+      case 'RECEPTIONNISTE': return 'Accueil des patients, demandes du jour et rendez-vous.';
+      case 'PRELEVEUR': return 'Prélèvements à réaliser au laboratoire et à domicile.';
+      case 'TECHNICIEN': return 'Échantillons à traiter et résultats à saisir.';
+      case 'BIOLOGISTE': return 'Résultats à valider et valeurs anormales à surveiller.';
+      default: return '';
+    }
   });
-
-  protected readonly rdvDuJour = computed(() => {
-    const auj = aujourdhui();
-    return this.rendezVous()
-      .filter((r) => r.date === auj && r.statut !== 'ANNULE')
-      .sort((a, b) => a.heureDebut.localeCompare(b.heureDebut));
-  });
-
-  /** Répartition des montants du jour : part assurance / part patient (RG11). */
-  protected readonly recette = computed(() => {
-    const auj = aujourdhui();
-    const duJour = this.demandes().filter((d) => d.dateCreation.startsWith(auj));
-    const assurance = duJour.reduce((s, d) => s + d.partAssurance, 0);
-    const patient = duJour.reduce((s, d) => s + d.partPatient, 0);
-    const total = assurance + patient;
-    return { assurance, patient, total, pctPatient: total ? Math.round((patient / total) * 100) : 0 };
-  });
-
-  constructor() {
-    forkJoin({
-      stats: this.demandeService.statistiques(),
-      demandes: this.demandeService.lister(),
-      patients: this.patientService.lister(),
-      rdv: this.rdvService.lister(),
-    }).subscribe((r) => {
-      this.stats.set(r.stats);
-      this.demandes.set(r.demandes);
-      this.patients.set(r.patients.slice(-5).reverse());
-      this.rendezVous.set(r.rdv);
-    });
-  }
-
-  protected examens(d: Demande): string {
-    return d.lignes.map((l) => l.examenCode).join(' · ');
-  }
 }

@@ -71,7 +71,7 @@ a:hover { text-decoration: underline; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .grille-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
 .grille-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-.grille-principale { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; }
+.grille-principale { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .pile { display: flex; flex-direction: column; gap: 20px; }
 .ligne { display: flex; align-items: center; gap: 10px; }
 .entre { justify-content: space-between; }
