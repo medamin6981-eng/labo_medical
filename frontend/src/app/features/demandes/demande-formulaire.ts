@@ -30,6 +30,8 @@ export class DemandeFormulaire implements OnInit {
 
   /** ?patient=3 dans l'URL (bouton « Nouvelle demande » de la fiche patient). */
   readonly patientParam = input<string | undefined>(undefined, { alias: 'patient' });
+  /** ?rendezVous=… : la demande vient d'un rendez-vous (il passera « Honoré »). */
+  readonly rendezVousParam = input<string | undefined>(undefined, { alias: 'rendezVous' });
 
   protected readonly patients = signal<Patient[]>([]);
   protected readonly examens = signal<Examen[]>([]);
@@ -108,7 +110,13 @@ export class DemandeFormulaire implements OnInit {
 
     this.enCours.set(true);
     this.demandeService
-      .creer({ patientId: p.id, medecinPrescripteur: this.medecin, urgence: this.urgence, examenIds: [...this.choisis()] })
+      .creer({
+        patientId: p.id,
+        medecinPrescripteur: this.medecin,
+        urgence: this.urgence,
+        examenIds: [...this.choisis()],
+        rendezVousId: Number(this.rendezVousParam()) || undefined,
+      })
       .subscribe({
         next: (d) => this.router.navigate(['/demandes', d.id]),
         error: (e) => {

@@ -1,5 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { Observable, forkJoin } from 'rxjs';
 import { messageErreur } from '../../core/api/api.service';
@@ -28,6 +29,7 @@ export class RendezVousPage {
   private readonly rdvService = inject(RendezVousService);
   private readonly patientService = inject(PatientService);
   protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   /** Lundi de la semaine affichée. */
   protected readonly lundi = signal(this.debutSemaine(new Date()));
@@ -38,6 +40,9 @@ export class RendezVousPage {
   protected readonly creneauChoisi = signal<Creneau | null>(null);
   protected readonly message = signal<{ type: 'succes' | 'erreur'; texte: string } | null>(null);
   protected readonly modeReport = signal(false);
+  /** Génération des créneaux par l'administrateur. */
+  protected readonly generationOuverte = signal(false);
+  protected gen = { dateDebut: '', dateFin: '', plages: '', capacite: 3 };
 
   protected form = { patientId: 0, lieu: 'LABORATOIRE' as LieuRdv, adresseDomicile: '', motif: '' };
 
@@ -103,6 +108,42 @@ export class RendezVousPage {
       'Rendez-vous enregistré.',
       () => this.creneauChoisi.set(null),
     );
+  }
+
+  /** Le patient est arrivé : la réception crée la demande, le rendez-vous passera « Honoré ». */
+  protected creerDemande(r: RendezVous): void {
+    this.router.navigate(['/demandes/nouvelle'], { queryParams: { patient: r.patientId, rendezVous: r.id } });
+  }
+
+  protected ouvrirGeneration(): void {
+    const fin = new Date(this.lundi());
+    fin.setDate(fin.getDate() + 13);
+    this.gen = {
+      dateDebut: iso(this.lundi()),
+      dateFin: iso(fin),
+      plages: '07:30-08:30, 08:30-09:30, 09:30-10:30, 10:30-11:30, 14:00-15:00',
+      capacite: 3,
+    };
+    this.generationOuverte.set(true);
+  }
+
+  protected generer(): void {
+    const plages = this.gen.plages
+      .split(',')
+      .map((x) => x.trim().split('-').map((h) => h.trim()))
+      .filter((x) => x.length === 2 && x[0] && x[1])
+      .map(([heureDebut, heureFin]) => ({ heureDebut, heureFin }));
+    if (!plages.length) return this.message.set({ type: 'erreur', texte: 'Indiquez au moins une plage, ex. 07:30-08:30.' });
+    this.rdvService
+      .genererCreneaux({ dateDebut: this.gen.dateDebut, dateFin: this.gen.dateFin, plages, capacite: this.gen.capacite, joursFermes: ['SUNDAY'] })
+      .subscribe({
+        next: (crees) => {
+          this.message.set({ type: 'succes', texte: `${crees.length} créneau(x) créé(s).` });
+          this.generationOuverte.set(false);
+          this.charger();
+        },
+        error: (e) => this.message.set({ type: 'erreur', texte: messageErreur(e) }),
+      });
   }
 
   protected confirmer(r: RendezVous): void {

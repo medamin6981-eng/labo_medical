@@ -36,7 +36,8 @@ export const API_CONFIG = {
 };
 ```
 
-Côté Spring Boot, il faut autoriser le CORS pour `http://localhost:4200`.
+Le back-end (dossier `backend/`) autorise déjà le CORS pour `http://localhost:4200` :
+voir `backend/README.md` pour le lancer.
 
 ## Organisation du code
 
@@ -91,6 +92,9 @@ En cas d'erreur métier, renvoyer un code 4xx avec `{ "message": "…" }` : le m
 | M9 | `GET /portail/resultats/{id}` | – | passe la demande à `REMISE` (T5) |
 | M10 | `GET /assurances` · `POST /assurances` · `POST /conventions` | `{ nom, contact }` / `Convention` | listes |
 | – | `GET /tableau-de-bord` | – | `StatistiquesJour` |
+| M2/M9 | `POST /patients/{id}/compte` | `{ email, motDePasse }` | `Patient` (avec `emailPortail`) |
+| M5 | `POST /creneaux/generation` | `{ dateDebut, dateFin, plages, capacite, joursFermes }` | `Creneau[]` créés |
+| M4 | `POST /demandes` avec `rendezVousId` | idem + `rendezVousId` | `Demande` (le RDV passe `HONORE`) |
 
 Le fichier `core/mock/mock-db.ts` montre, fonction par fonction, ce que chaque route doit faire (règles de gestion comprises).
 

@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiService } from '../api/api.service';
 import { mockDb } from '../mock/mock-db';
-import { Creneau, RendezVous, RendezVousRequest } from '../models/models';
+import { Creneau, GenerationCreneauxRequest, RendezVous, RendezVousRequest } from '../models/models';
 
 /** M5 – Rendez-vous. Accès : réceptionniste, patient (ses propres rendez-vous). */
 @Injectable({ providedIn: 'root' })
@@ -12,6 +12,11 @@ export class RendezVousService {
   /** GET /api/creneaux?debut=aaaa-mm-jj&fin=aaaa-mm-jj */
   creneaux(debut: string, fin: string): Observable<Creneau[]> {
     return this.api.get(`/creneaux?debut=${debut}&fin=${fin}`, () => mockDb.creneaux(debut, fin));
+  }
+
+  /** POST /api/creneaux/generation – administrateur ; les créneaux existants sont conservés. */
+  genererCreneaux(req: GenerationCreneauxRequest): Observable<Creneau[]> {
+    return this.api.post('/creneaux/generation', req, () => mockDb.genererCreneaux(req));
   }
 
   /** GET /api/rendez-vous */

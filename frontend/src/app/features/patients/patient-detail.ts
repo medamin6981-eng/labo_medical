@@ -1,7 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { messageErreur } from '../../core/api/api.service';
 import { Demande, Patient, RendezVous } from '../../core/models/models';
 import { AuthService } from '../../core/services/auth.service';
 import { PatientService } from '../../core/services/patient.service';
@@ -12,7 +14,7 @@ import { PatientFormulaire } from './patient-formulaire';
 /** M2 – Fiche patient (maquettes « Dentalica » / « ProvoHeal »). */
 @Component({
   selector: 'app-patient-detail',
-  imports: [RouterLink, DatePipe, Avatar, Badge, FcfaPipe, PatientFormulaire],
+  imports: [RouterLink, FormsModule, DatePipe, Avatar, Badge, FcfaPipe, PatientFormulaire],
   templateUrl: './patient-detail.html',
   styleUrl: './patient-detail.scss',
 })
@@ -29,6 +31,10 @@ export class PatientDetail {
   protected readonly rendezVous = signal<RendezVous[]>([]);
   protected readonly formulaireOuvert = signal(false);
   protected readonly age = calculerAge;
+  /** Ouverture du compte portail (M9). */
+  protected readonly compteOuvert = signal(false);
+  protected readonly erreurCompte = signal('');
+  protected compte = { email: '', motDePasse: '' };
 
   constructor() {
     // Recharge la fiche à chaque changement d'id dans l'URL.
@@ -45,6 +51,29 @@ export class PatientDetail {
 
   protected nouvelleDemande(): void {
     this.router.navigate(['/demandes/nouvelle'], { queryParams: { patient: this.patient()?.id } });
+  }
+
+  protected ouvrirCompte(): void {
+    this.compte = { email: '', motDePasse: '' };
+    this.erreurCompte.set('');
+    this.compteOuvert.set(true);
+  }
+
+  /** POST /api/patients/{id}/compte */
+  protected creerCompte(): void {
+    const p = this.patient();
+    if (!p) return;
+    if (!this.compte.email.trim() || this.compte.motDePasse.length < 8) {
+      this.erreurCompte.set('Email et mot de passe (8 caractères minimum) obligatoires.');
+      return;
+    }
+    this.patientService.creerCompte(p.id, this.compte.email.trim(), this.compte.motDePasse).subscribe({
+      next: (maj) => {
+        this.patient.set(maj);
+        this.compteOuvert.set(false);
+      },
+      error: (e) => this.erreurCompte.set(messageErreur(e)),
+    });
   }
 
   protected apresModification(p: Patient): void {

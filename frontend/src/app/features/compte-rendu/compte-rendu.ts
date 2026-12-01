@@ -2,6 +2,7 @@ import { DatePipe, Location } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { API_CONFIG } from '../../core/api/api.config';
+import { ApiService, messageErreur } from '../../core/api/api.service';
 import { CompteRendu, Demande, Patient, Resultat } from '../../core/models/models';
 import { AuthService } from '../../core/services/auth.service';
 import { PortailService } from '../../core/services/autres.service';
@@ -33,6 +34,7 @@ export class CompteRenduPage {
   private readonly patientService = inject(PatientService);
   private readonly portail = inject(PortailService);
   private readonly auth = inject(AuthService);
+  private readonly api = inject(ApiService);
   protected readonly location = inject(Location);
 
   readonly id = input.required<string>();
@@ -56,10 +58,23 @@ export class CompteRenduPage {
     window.print();
   }
 
-  /** Télécharge le PDF généré par le back-end (en mode fictif : impression). */
+  /**
+   * Télécharge le PDF généré par le back-end (en mode fictif : impression).
+   * La requête passe par HttpClient pour que l'intercepteur ajoute le jeton JWT.
+   */
   protected telecharger(): void {
     if (API_CONFIG.utiliserDonneesFictives) return this.imprimer();
-    window.open(`${API_CONFIG.url}/demandes/${this.id()}/rapport`, '_blank');
+    this.api.telecharger(`/demandes/${this.id()}/rapport`).subscribe({
+      next: (pdf) => {
+        const url = URL.createObjectURL(pdf);
+        const lien = document.createElement('a');
+        lien.href = url;
+        lien.download = `compte-rendu-${this.demande()?.numero ?? this.id()}.pdf`;
+        lien.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+      },
+      error: (e) => this.erreur.set(messageErreur(e)),
+    });
   }
 
   private charger(id: number): void {

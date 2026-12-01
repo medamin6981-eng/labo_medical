@@ -44,6 +44,15 @@ export class ApiService {
   }
 
   /**
+   * Télécharge un fichier binaire (ex. le PDF du compte rendu). Passer par
+   * HttpClient permet à l'intercepteur d'ajouter le jeton JWT, ce que ne fait
+   * pas un simple window.open(url).
+   */
+  telecharger(chemin: string): Observable<Blob> {
+    return this.http.get(API_CONFIG.url + chemin, { responseType: 'blob' });
+  }
+
+  /**
    * Mode sans back-end : exécute la fonction fictive avec un petit délai
    * (pour imiter le réseau). Si elle lève une erreur (ex. règle de gestion
    * non respectée), l'Observable renvoie cette erreur, comme le ferait l'API.

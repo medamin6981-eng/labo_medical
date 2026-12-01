@@ -35,6 +35,16 @@ export class PatientService {
     return this.api.patch(`/patients/${id}/actif`, {}, () => mockDb.basculerPatient(id));
   }
 
+  /**
+   * POST /api/patients/{id}/compte   corps : { "email": "…", "motDePasse": "…" }
+   * Ouvre le compte du portail patient (M9) et le lie au dossier.
+   */
+  creerCompte(id: number, email: string, motDePasse: string): Observable<Patient> {
+    return this.api.post(`/patients/${id}/compte`, { email, motDePasse }, () =>
+      mockDb.creerComptePortail(id, email, motDePasse),
+    );
+  }
+
   /** GET /api/patients/{id}/demandes – historique des analyses. */
   historique(id: number): Observable<Demande[]> {
     return this.api.get(`/patients/${id}/demandes`, () => mockDb.demandesDuPatient(id));

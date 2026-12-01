@@ -39,6 +39,7 @@ import {
   StatistiquesJour,
   Utilisateur,
   Convention,
+  GenerationCreneauxRequest,
 } from '../models/models';
 
 /* ------------------------------------------------------------------------- */
@@ -89,6 +90,8 @@ const utilisateurs: Utilisateur[] = [
 ];
 /** Compte portail ↔ dossier patient (patient.utilisateur_id dans le MLD). */
 const compteVersPatient: Record<number, number> = { 6: 1 };
+/** Mots de passe des comptes créés pendant la session (sinon : demo1234). */
+const motsDePasse: Record<string, string> = {};
 
 const assurances: Assurance[] = [
   {
@@ -132,7 +135,7 @@ function affiliation(conventionId: number, numeroAdherent: string) {
 }
 
 const patients: Patient[] = [
-  { id: 1, numeroDossier: 'PAT-2026-00001', nom: 'ATANGANA', prenom: 'Joseph', sexe: 'M', dateNaissance: '1981-04-12', telephone: '+237 690 11 22 33', adresse: 'Bonamoussadi, Douala', actif: true, affiliation: affiliation(1, 'SP-458712') },
+  { id: 1, numeroDossier: 'PAT-2026-00001', nom: 'ATANGANA', prenom: 'Joseph', sexe: 'M', dateNaissance: '1981-04-12', telephone: '+237 690 11 22 33', adresse: 'Bonamoussadi, Douala', actif: true, affiliation: affiliation(1, 'SP-458712'), emailPortail: 'patient@labo.cm' },
   { id: 2, numeroDossier: 'PAT-2026-00002', nom: 'NJOYA', prenom: 'Aïcha', sexe: 'F', dateNaissance: '1994-09-03', telephone: '+237 677 45 12 90', adresse: 'Akwa, Douala', actif: true },
   { id: 3, numeroDossier: 'PAT-2026-00003', nom: 'KAMGA', prenom: 'Bertrand', sexe: 'M', dateNaissance: '1968-01-25', telephone: '+237 699 87 65 43', adresse: 'Logbessou, Douala', actif: true, affiliation: affiliation(4, 'PL-00981') },
   { id: 4, numeroDossier: 'PAT-2026-00004', nom: 'MANGA', prenom: 'Christelle', sexe: 'F', dateNaissance: '2001-06-18', telephone: '+237 655 32 14 78', adresse: 'Makepe, Douala', actif: true, affiliation: affiliation(3, 'MESC-2231') },
@@ -394,7 +397,7 @@ export const mockDb = {
   /** POST /api/auth/login */
   login(email: string, motDePasse: string): LoginResponse {
     const u = utilisateurs.find((x) => x.email.toLowerCase() === email.trim().toLowerCase());
-    if (!u || motDePasse !== MOT_DE_PASSE_DEMO) erreur('Email ou mot de passe incorrect.');
+    if (!u || motDePasse !== (motsDePasse[u.email] ?? MOT_DE_PASSE_DEMO)) erreur('Email ou mot de passe incorrect.');
     if (!u.actif) erreur('Ce compte est désactivé.');
     courant = u;
     tracer('CONNEXION', 'Utilisateur', u.id, 'Ouverture de session');
@@ -406,8 +409,10 @@ export const mockDb = {
   creerUtilisateur(u: Omit<Utilisateur, 'id' | 'actif'> & { motDePasse?: string }): Utilisateur {
     if (utilisateurs.some((x) => x.email === u.email)) erreur('Cet email est déjà utilisé.');
     // Le mot de passe n'est jamais renvoyé : on ne garde que les champs publics.
+    if (u.role === 'PATIENT') erreur('Un compte patient se crée depuis la fiche du patient (bouton « Compte portail »).');
     const nouveau: Utilisateur = { id: utilisateurs.length + 1, nom: u.nom, prenom: u.prenom, email: u.email, role: u.role, actif: true };
     utilisateurs.push(nouveau);
+    if (u.motDePasse) motsDePasse[u.email] = u.motDePasse;
     tracer('CREATION_COMPTE', 'Utilisateur', nouveau.id, `${u.email} (${u.role})`);
     return nouveau;
   },
@@ -464,6 +469,21 @@ export const mockDb = {
     return p;
   },
 
+  /** POST /api/patients/{id}/compte : ouvre le compte du portail (M9). */
+  creerComptePortail(id: number, email: string, motDePasse: string): Patient {
+    const p = mockDb.patient(id);
+    if (p.emailPortail) erreur(`Ce patient a déjà un compte portail (${p.emailPortail}).`);
+    if (!email.trim() || motDePasse.length < 8) erreur('Email et mot de passe (8 caractères minimum) obligatoires.');
+    if (utilisateurs.some((x) => x.email.toLowerCase() === email.trim().toLowerCase())) erreur('Cet email est déjà utilisé.');
+    const u: Utilisateur = { id: utilisateurs.length + 1, nom: p.nom, prenom: p.prenom, email: email.trim().toLowerCase(), role: 'PATIENT', actif: true };
+    utilisateurs.push(u);
+    motsDePasse[u.email] = motDePasse;
+    compteVersPatient[u.id] = p.id;
+    p.emailPortail = u.email;
+    tracer('CREATION_COMPTE_PORTAIL', 'Patient', id, `${p.numeroDossier} → ${u.email}`);
+    return p;
+  },
+
   demandesDuPatient: (id: number) => demandes.filter((d) => d.patientId === id),
   rendezVousDuPatient: (id: number) => rendezVous.filter((r) => r.patientId === id),
 
@@ -491,7 +511,14 @@ export const mockDb = {
   demande: (id: number) => demandes.find((d) => d.id === id) ?? erreur('Demande introuvable.'),
 
   creerDemande(req: DemandeRequest): Demande {
+    const rdv = req.rendezVousId ? rendezVous.find((r) => r.id === req.rendezVousId) : undefined;
+    if (req.rendezVousId) {
+      if (!rdv) erreur('Rendez-vous introuvable.');
+      if (rdv.patientId !== req.patientId) erreur('Ce rendez-vous concerne un autre patient.');
+      if (rdv.statut === 'ANNULE' || rdv.statut === 'HONORE') erreur('Ce rendez-vous est déjà annulé ou honoré.');
+    }
     const d = creerDemandeInterne(req, maintenant());
+    if (rdv) rdv.statut = 'HONORE';
     tracer('CREATION_DEMANDE', 'Demande', d.id, `${d.numero} – ${d.lignes.length} examen(s)`);
     return d;
   },
@@ -613,6 +640,25 @@ export const mockDb = {
   /* ------------------------------- M5 ---------------------------------- */
   creneaux: (debut: string, fin: string) => creneaux.filter((c) => c.date >= debut && c.date <= fin),
   rendezVous: () => rendezVous,
+
+  /** POST /api/creneaux/generation : crée les créneaux manquants d'une période. */
+  genererCreneaux(req: GenerationCreneauxRequest): Creneau[] {
+    if (req.dateFin < req.dateDebut) erreur('La date de fin doit suivre la date de début.');
+    const fermes = req.joursFermes ?? ['SUNDAY'];
+    const nomsJours = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+    const crees: Creneau[] = [];
+    for (let d = new Date(req.dateDebut + 'T00:00:00'); isoDate(d) <= req.dateFin; d.setDate(d.getDate() + 1)) {
+      if (fermes.includes(nomsJours[d.getDay()])) continue;
+      for (const pl of req.plages) {
+        if (creneaux.some((c) => c.date === isoDate(d) && c.heureDebut === pl.heureDebut)) continue;
+        const c: Creneau = { id: ++idCreneau, date: isoDate(d), heureDebut: pl.heureDebut, heureFin: pl.heureFin, capacite: req.capacite, nbReservations: 0 };
+        creneaux.push(c);
+        crees.push(c);
+      }
+    }
+    tracer('GENERATION_CRENEAUX', 'Creneau', 0, `${crees.length} créneau(x) du ${req.dateDebut} au ${req.dateFin}`);
+    return crees;
+  },
 
   /** POST /api/rendez-vous : RG9 (capacité) + adresse obligatoire à domicile. */
   reserver(req: RendezVousRequest): RendezVous {

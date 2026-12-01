@@ -74,11 +74,13 @@ export interface Patient {
   adresse: string;
   actif: boolean; // RG12 : désactivation logique, jamais de suppression
   /** Affiliation en cours (M10), facultative. */
-  affiliation?: Affiliation;
+  affiliation?: Affiliation | null;
+  /** Email du compte du portail patient (M9), null si le patient n'en a pas. */
+  emailPortail?: string | null;
 }
 
 /** Corps de POST /api/patients et PUT /api/patients/{id} */
-export type PatientRequest = Omit<Patient, 'id' | 'numeroDossier' | 'actif' | 'affiliation'> & {
+export type PatientRequest = Omit<Patient, 'id' | 'numeroDossier' | 'actif' | 'affiliation' | 'emailPortail'> & {
   conventionId?: number;
   numeroAdherent?: string;
 };
@@ -156,6 +158,8 @@ export interface DemandeRequest {
   medecinPrescripteur: string;
   urgence: boolean;
   examenIds: number[]; // au moins un examen (RG2)
+  /** Rendez-vous à l'origine de la demande : il passe alors « Honoré ». */
+  rendezVousId?: number;
 }
 
 /* ============================ M5 – Rendez-vous ============================= */
@@ -184,6 +188,15 @@ export interface RendezVous {
   lieu: LieuRdv;
   adresseDomicile?: string; // obligatoire si lieu = DOMICILE
   motif: string;
+}
+
+/** Corps de POST /api/creneaux/generation (administrateur). */
+export interface GenerationCreneauxRequest {
+  dateDebut: string;
+  dateFin: string;
+  plages: { heureDebut: string; heureFin: string }[];
+  capacite: number;
+  joursFermes?: string[]; // ex. ["SUNDAY"]
 }
 
 /** Corps de POST /api/rendez-vous */

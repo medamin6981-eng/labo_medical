@@ -105,7 +105,8 @@ export class Utilisateurs {
   protected readonly formulaire = signal(false);
   protected readonly erreur = signal('');
   protected readonly roles = LIBELLES_ROLES;
-  protected readonly listeRoles = Object.keys(LIBELLES_ROLES) as Role[];
+  /** Le compte PATIENT se crée depuis la fiche du patient (il doit être lié à un dossier). */
+  protected readonly listeRoles = (Object.keys(LIBELLES_ROLES) as Role[]).filter((r) => r !== 'PATIENT');
   protected f = this.vide();
 
   constructor() {

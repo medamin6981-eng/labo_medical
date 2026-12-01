@@ -18,6 +18,9 @@
           <button class="btn" [class.btn--danger]="p.actif" (click)="basculerActif()">
             <span class="icone">{{ p.actif ? 'person_off' : 'person_check' }}</span>{{ p.actif ? 'Désactiver' : 'Réactiver' }}
           </button>
+          @if (p.actif && !p.emailPortail) {
+            <button class="btn" (click)="ouvrirCompte()"><span class="icone">key</span>Compte portail</button>
+          }
           @if (p.actif) {
             <button class="btn btn--primaire" (click)="nouvelleDemande()"><span class="icone">add</span>Nouvelle demande</button>
           }
@@ -34,6 +37,7 @@
           <div class="info"><span class="icone">cake</span><div><div class="info__libelle">Date de naissance</div><div class="info__valeur">{{ p.dateNaissance | date: 'dd MMMM yyyy' }} ({{ age(p.dateNaissance) }} ans)</div></div></div>
           <div class="info"><span class="icone">call</span><div><div class="info__libelle">Téléphone</div><div class="info__valeur">{{ p.telephone }}</div></div></div>
           <div class="info"><span class="icone">home</span><div><div class="info__libelle">Adresse</div><div class="info__valeur">{{ p.adresse || '—' }}</div></div></div>
+          <div class="info"><span class="icone">key</span><div><div class="info__libelle">Portail patient</div><div class="info__valeur">{{ p.emailPortail || 'Pas de compte' }}</div></div></div>
         </div>
       </section>
 
@@ -102,6 +106,25 @@
       </div>
     </section>
   </div>
+
+  <!-- ===== Ouverture du compte du portail patient (M9) ===== -->
+  @if (compteOuvert()) {
+    <div class="modale-fond" (click)="compteOuvert.set(false)">
+      <form class="modale" (click)="$event.stopPropagation()" (ngSubmit)="creerCompte()">
+        <h2>Compte du portail patient</h2>
+        <p class="doux">{{ p.nom }} {{ p.prenom }} pourra consulter ses résultats validés et réserver ses rendez-vous.</p>
+        <div class="formulaire">
+          <div class="champ pleine"><label>Email *</label><input name="email" type="email" [(ngModel)]="compte.email" /></div>
+          <div class="champ pleine"><label>Mot de passe provisoire * (8 caractères minimum)</label><input name="mdp" type="password" [(ngModel)]="compte.motDePasse" autocomplete="new-password" /></div>
+        </div>
+        @if (erreurCompte()) { <div class="alerte alerte--erreur">{{ erreurCompte() }}</div> }
+        <div class="modale__pied">
+          <button type="button" class="btn" (click)="compteOuvert.set(false)">Annuler</button>
+          <button type="submit" class="btn btn--primaire">Créer le compte</button>
+        </div>
+      </form>
+    </div>
+  }
 
   @if (formulaireOuvert()) {
     <app-patient-formulaire [patient]="p" (ferme)="formulaireOuvert.set(false)" (enregistre)="apresModification($event)" />
