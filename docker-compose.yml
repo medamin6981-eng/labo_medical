@@ -1,0 +1,15 @@
+# Facultatif : PostgreSQL dans Docker (à la place d'une installation locale).
+#   docker compose up -d
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: labo_medical
+      POSTGRES_USER: labo_user
+      POSTGRES_PASSWORD: changeme_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - labo-data:/var/lib/postgresql/data
+volumes:
+  labo-data:
