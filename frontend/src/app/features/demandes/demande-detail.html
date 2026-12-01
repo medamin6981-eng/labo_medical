@@ -1,0 +1,129 @@
+@if (demande(); as d) {
+  <div class="page">
+    <a class="retour" routerLink="/demandes"><span class="icone">arrow_back</span>Demandes</a>
+
+    <div class="page-entete">
+      <div>
+        <div class="ligne">
+          <h1 class="mono">{{ d.numero }}</h1>
+          <app-badge [valeur]="d.statut" />
+          @if (d.urgence) { <span class="badge badge--rouge"><span class="icone">priority_high</span>Urgent</span> }
+        </div>
+        <p>Créée le {{ d.dateCreation | date: "d MMMM yyyy 'à' HH:mm" }} · prescrite par {{ d.medecinPrescripteur }}</p>
+      </div>
+      <div class="actions">
+        @if (peutPrelever()) {
+          <button class="btn btn--primaire" (click)="prelever()"><span class="icone">vaccines</span>Enregistrer le prélèvement</button>
+        }
+        @if (auth.aLeRole('TECHNICIEN') && (d.statut === 'PRELEVEE' || d.statut === 'EN_ANALYSE')) {
+          <a class="btn btn--primaire" routerLink="/echantillons"><span class="icone">science</span>Contrôler l'échantillon</a>
+        }
+        @if (auth.aLeRole('TECHNICIEN', 'BIOLOGISTE') && (d.statut === 'EN_ANALYSE' || d.statut === 'RESULTATS_SAISIS')) {
+          <a class="btn btn--primaire" routerLink="/resultats"><span class="icone">lab_research</span>Aller aux résultats</a>
+        }
+        @if (compteRenduDispo() && auth.aLeRole('ADMIN', 'RECEPTIONNISTE', 'BIOLOGISTE')) {
+          <a class="btn btn--vert" [routerLink]="['/demandes', d.id, 'compte-rendu']"><span class="icone">picture_as_pdf</span>Compte rendu</a>
+        }
+      </div>
+    </div>
+
+    @if (erreur()) { <div class="alerte alerte--erreur"><span class="icone">error</span>{{ erreur() }}</div> }
+
+    <!-- ===== Frise du cycle de vie (RG4) ===== -->
+    <section class="carte">
+      <div class="frise">
+        @for (e of etapes(); track e.nom) {
+          <div class="frise__etape" [class]="'frise__etape ' + e.etat">
+            <div class="frise__point"><span class="icone">{{ e.icone }}</span></div>
+            <div class="frise__nom">{{ e.nom }}</div>
+            <div class="frise__acteur">{{ e.acteur }}</div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <div class="grille-principale mt">
+      <div class="pile">
+        <!-- ===== Examens demandés ===== -->
+        <section class="carte carte--sans-marge">
+          <div class="carte__entete"><h2><span class="icone">list_alt</span>Examens demandés</h2></div>
+          <table class="tableau mt">
+            <thead><tr><th>Code</th><th>Examen</th><th class="droite">Prix appliqué</th></tr></thead>
+            <tbody>
+              @for (l of d.lignes; track l.id) {
+                <tr><td class="mono gras">{{ l.examenCode }}</td><td>{{ l.examenLibelle }}</td><td class="droite">{{ l.prixApplique | fcfa }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </section>
+
+        <!-- ===== Résultats ===== -->
+        <section class="carte carte--sans-marge">
+          <div class="carte__entete"><h2><span class="icone">lab_research</span>Résultats</h2></div>
+          @if (resultats().length) {
+            <table class="tableau mt">
+              <thead><tr><th>Examen</th><th>Valeur</th><th>Référence</th><th>Indicateur</th><th>État</th></tr></thead>
+              <tbody>
+                @for (r of resultats(); track r.id) {
+                  <tr>
+                    <td><span class="mono gras">{{ r.examenCode }}</span> {{ r.examenLibelle }}</td>
+                    <td class="gras">{{ r.valeur ?? '—' }} {{ r.valeur ? r.unite : '' }}</td>
+                    <td class="doux">{{ r.valeurMin !== null ? r.valeurMin + ' – ' + r.valeurMax : '—' }}</td>
+                    <td>@if (r.indicateur) { <app-badge [valeur]="r.indicateur" /> } @else { — }</td>
+                    <td>
+                      @if (r.verrouille) { <span class="badge badge--vert"><span class="icone">lock</span>Validé</span> }
+                      @else if (r.valeur) { <span class="badge badge--violet">Saisi</span> }
+                      @else { <span class="badge badge--gris">En attente</span> }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <div class="vide"><span class="icone">hourglass_empty</span>Les résultats apparaîtront après le contrôle de l'échantillon.</div>
+          }
+        </section>
+      </div>
+
+      <div class="pile">
+        <!-- ===== Patient et montants ===== -->
+        <section class="carte">
+          <div class="carte__entete"><h2>Patient</h2></div>
+          <a class="personne" [routerLink]="['/patients', d.patientId]">
+            <app-avatar [nom]="d.patientNom" />
+            <div><div class="personne__nom">{{ d.patientNom }}</div><div class="personne__sous">Voir le dossier</div></div>
+          </a>
+          <div class="montants">
+            <div class="ligne entre"><span class="doux">Montant total</span><span>{{ d.montantTotal | fcfa }}</span></div>
+            <div class="ligne entre"><span class="doux">Part assurance</span><span>− {{ d.partAssurance | fcfa }}</span></div>
+            <div class="ligne entre total"><span>Part patient</span><span>{{ d.partPatient | fcfa }}</span></div>
+          </div>
+        </section>
+
+        <!-- ===== Échantillons ===== -->
+        <section class="carte">
+          <div class="carte__entete"><h2><span class="icone">science</span>Échantillons</h2></div>
+          @for (e of echantillons(); track e.id) {
+            <div class="echantillon">
+              <div class="ligne entre">
+                <span class="mono gras">{{ e.identifiant }}</span>
+                <app-badge [valeur]="e.statut" />
+              </div>
+              <div class="doux petit">Prélevé le {{ e.datePrelevement | date: 'dd/MM HH:mm' }} par {{ e.preleveurNom }}</div>
+              @if (e.motifRejet) { <div class="alerte alerte--erreur petit">Rejet : {{ e.motifRejet }}</div> }
+              <button class="btn btn--petit" (click)="etiquette.set(e)"><span class="icone">print</span>Étiquette</button>
+            </div>
+          } @empty {
+            <div class="vide petit">Pas encore de prélèvement.</div>
+          }
+        </section>
+      </div>
+    </div>
+  </div>
+
+  @if (etiquette(); as e) {
+    <app-etiquette [echantillon]="e" (ferme)="etiquette.set(null)" />
+  }
+} @else {
+  <div class="chargement">Chargement…</div>
+}

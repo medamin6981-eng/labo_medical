@@ -1,0 +1,72 @@
+<div class="ecran">
+  <div class="cadre">
+    <!-- ---------- Formulaire ---------- -->
+    <section class="formulaire-connexion">
+      <div class="marque">
+        <span class="marque__icone"><span class="icone">biotech</span></span>
+        <span>Labo<span class="vert">Santé</span></span>
+      </div>
+
+      <div class="contenu">
+        <h1>Bonjour !</h1>
+        <p class="doux">Connectez-vous avec votre adresse email et votre mot de passe.</p>
+
+        <form (ngSubmit)="seConnecter()" class="champs">
+          <div class="champ">
+            <label for="email">Adresse email</label>
+            <input id="email" name="email" type="email" autocomplete="username"
+                   placeholder="vous@labo.cm" [(ngModel)]="email" />
+          </div>
+
+          <div class="champ">
+            <label for="mdp">Mot de passe</label>
+            <div class="mot-de-passe">
+              <input id="mdp" name="mdp" autocomplete="current-password" placeholder="••••••••"
+                     [type]="voirMotDePasse() ? 'text' : 'password'" [(ngModel)]="motDePasse" />
+              <button type="button" class="oeil" (click)="voirMotDePasse.set(!voirMotDePasse())"
+                      [attr.aria-label]="voirMotDePasse() ? 'Masquer' : 'Afficher'">
+                <span class="icone">{{ voirMotDePasse() ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
+          </div>
+
+          @if (erreur()) {
+            <div class="alerte alerte--erreur"><span class="icone">error</span>{{ erreur() }}</div>
+          }
+
+          <button class="btn btn--primaire btn--bloc grand" type="submit" [disabled]="enCours()">
+            {{ enCours() ? 'Connexion…' : 'Se connecter' }}
+          </button>
+        </form>
+
+        @if (modeDemo) {
+          <div class="demo">
+            <div class="demo__titre">Comptes de démonstration (mot de passe : demo1234)</div>
+            <div class="demo__boutons">
+              @for (c of comptesDemo; track c.email) {
+                <button type="button" class="btn btn--petit" (click)="remplir(c.email)">{{ c.role }}</button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <p class="pied doux petit">© 2026 LaboSanté – ENSPD Génie Logiciel</p>
+    </section>
+
+    <!-- ---------- Visuel ---------- -->
+    <section class="visuel">
+      <div class="bulles">
+        <span class="bulle b1"><span class="icone">bloodtype</span></span>
+        <span class="bulle b2"><span class="icone">microbiology</span></span>
+        <span class="bulle b3"><span class="icone">qr_code_2</span></span>
+      </div>
+      <div class="verre">
+        <span class="icone grande">verified</span>
+        <h2>Du prélèvement au compte rendu, sans erreur de transcription.</h2>
+        <p>Échantillons identifiés par code-barres, résultats validés par le biologiste et
+          comptes rendus disponibles en ligne pour le patient.</p>
+      </div>
+    </section>
+  </div>
+</div>

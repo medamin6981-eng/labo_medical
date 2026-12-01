@@ -1,0 +1,10 @@
+.filtres { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.puces { display: flex; gap: 6px; flex-wrap: wrap; }
+.puce { border: 1px solid var(--bordure); background: #fff; border-radius: 99px; padding: 7px 14px; font: inherit;
+  font-weight: 600; font-size: 13px; color: var(--texte-doux); cursor: pointer;
+  &.actif { background: var(--texte); color: #fff; border-color: var(--texte); } }
+tr.details td { background: #f8fafc; }
+.refs { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.ref { display: flex; gap: 10px; align-items: center; background: #fff; border: 1px solid var(--bordure);
+  border-radius: 10px; padding: 8px 12px; }
+.liste { margin: 0; padding-left: 18px; line-height: 1.9; color: var(--texte-doux); }

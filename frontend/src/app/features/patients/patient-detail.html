@@ -1,0 +1,134 @@
+@if (patient(); as p) {
+  <div class="page">
+    <a class="retour" routerLink="/patients"><span class="icone">arrow_back</span>Patients</a>
+
+    <!-- ===== En-tête du dossier ===== -->
+    <section class="carte entete-patient">
+      <app-avatar [nom]="p.nom + ' ' + p.prenom" />
+      <div class="entete-patient__texte">
+        <div class="ligne">
+          <h1>{{ p.nom }} {{ p.prenom }}</h1>
+          <app-badge [valeur]="p.actif ? 'ACTIF' : 'INACTIF'" />
+        </div>
+        <div class="doux">Dossier <span class="mono gras">{{ p.numeroDossier }}</span></div>
+      </div>
+      <div class="actions">
+        @if (auth.aLeRole('RECEPTIONNISTE')) {
+          <button class="btn" (click)="formulaireOuvert.set(true)"><span class="icone">edit</span>Modifier</button>
+          <button class="btn" [class.btn--danger]="p.actif" (click)="basculerActif()">
+            <span class="icone">{{ p.actif ? 'person_off' : 'person_check' }}</span>{{ p.actif ? 'Désactiver' : 'Réactiver' }}
+          </button>
+          @if (p.actif && !p.emailPortail) {
+            <button class="btn" (click)="ouvrirCompte()"><span class="icone">key</span>Compte portail</button>
+          }
+          @if (p.actif) {
+            <button class="btn btn--primaire" (click)="nouvelleDemande()"><span class="icone">add</span>Nouvelle demande</button>
+          }
+        }
+      </div>
+    </section>
+
+    <div class="grille-3 mt">
+      <!-- ===== Informations ===== -->
+      <section class="carte">
+        <div class="carte__entete"><h2>Informations</h2></div>
+        <div class="infos">
+          <div class="info"><span class="icone">wc</span><div><div class="info__libelle">Sexe</div><div class="info__valeur">{{ p.sexe === 'M' ? 'Masculin' : 'Féminin' }}</div></div></div>
+          <div class="info"><span class="icone">cake</span><div><div class="info__libelle">Date de naissance</div><div class="info__valeur">{{ p.dateNaissance | date: 'dd MMMM yyyy' }} ({{ age(p.dateNaissance) }} ans)</div></div></div>
+          <div class="info"><span class="icone">call</span><div><div class="info__libelle">Téléphone</div><div class="info__valeur">{{ p.telephone }}</div></div></div>
+          <div class="info"><span class="icone">home</span><div><div class="info__libelle">Adresse</div><div class="info__valeur">{{ p.adresse || '—' }}</div></div></div>
+          <div class="info"><span class="icone">key</span><div><div class="info__libelle">Portail patient</div><div class="info__valeur">{{ p.emailPortail || 'Pas de compte' }}</div></div></div>
+        </div>
+      </section>
+
+      <!-- ===== Rendez-vous (frise) ===== -->
+      <section class="carte">
+        <div class="carte__entete"><h2>Rendez-vous</h2></div>
+        <div class="chronologie">
+          @for (r of rendezVous(); track r.id) {
+            <div class="chronologie__element">
+              <div class="doux petit">{{ r.date | date: 'dd MMM yyyy' }} · {{ r.heureDebut }}</div>
+              <div class="chronologie__carte">
+                <div class="gras">{{ r.motif }}</div>
+                <div class="ligne petit"><app-badge [valeur]="r.lieu" /><app-badge [valeur]="r.statut" /></div>
+              </div>
+            </div>
+          } @empty {
+            <div class="vide"><span class="icone">event_busy</span>Aucun rendez-vous.</div>
+          }
+        </div>
+      </section>
+
+      <!-- ===== Assurance (carte colorée) ===== -->
+      <section class="pile">
+        @if (p.affiliation; as a) {
+          <div class="carte-assurance">
+            <div class="petit">Assurance</div>
+            <div class="carte-assurance__nom">{{ a.assuranceNom }}</div>
+            <div class="mono carte-assurance__num">{{ a.numeroAdherent }}</div>
+            <div class="ligne entre petit">
+              <div><div class="opaque">Convention</div>{{ a.conventionLibelle }}</div>
+              <div><div class="opaque">Prise en charge</div>{{ a.tauxCouverture * 100 }} %</div>
+              <div><div class="opaque">Expire le</div>{{ a.dateFin | date: 'dd/MM/yyyy' }}</div>
+            </div>
+          </div>
+        } @else {
+          <div class="carte vide"><span class="icone">shield</span>Pas d'assurance : le patient paie 100 %.</div>
+        }
+        <div class="carte stat stat--teal">
+          <div class="stat__icone"><span class="icone">biotech</span></div>
+          <div><div class="stat__libelle">Analyses réalisées</div><div class="stat__valeur">{{ demandes().length }}</div></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== Historique des analyses ===== -->
+    <section class="carte carte--sans-marge mt">
+      <div class="carte__entete"><h2><span class="icone">history</span>Historique des analyses</h2></div>
+      <div class="tableau-conteneur mt">
+        <table class="tableau">
+          <thead><tr><th>N° demande</th><th>Date</th><th>Examens</th><th>Prescripteur</th><th>Part patient</th><th>Statut</th></tr></thead>
+          <tbody>
+            @for (d of demandes(); track d.id) {
+              <tr class="cliquable" [routerLink]="['/demandes', d.id]">
+                <td class="mono lien-ligne">{{ d.numero }}</td>
+                <td>{{ d.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</td>
+                <td>{{ d.lignes.length }} examen(s)</td>
+                <td>{{ d.medecinPrescripteur }}</td>
+                <td>{{ d.partPatient | fcfa }}</td>
+                <td><app-badge [valeur]="d.statut" /></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="6"><div class="vide">Aucune analyse pour ce patient.</div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== Ouverture du compte du portail patient (M9) ===== -->
+  @if (compteOuvert()) {
+    <div class="modale-fond" (click)="compteOuvert.set(false)">
+      <form class="modale" (click)="$event.stopPropagation()" (ngSubmit)="creerCompte()">
+        <h2>Compte du portail patient</h2>
+        <p class="doux">{{ p.nom }} {{ p.prenom }} pourra consulter ses résultats validés et réserver ses rendez-vous.</p>
+        <div class="formulaire">
+          <div class="champ pleine"><label>Email *</label><input name="email" type="email" [(ngModel)]="compte.email" /></div>
+          <div class="champ pleine"><label>Mot de passe provisoire * (8 caractères minimum)</label><input name="mdp" type="password" [(ngModel)]="compte.motDePasse" autocomplete="new-password" /></div>
+        </div>
+        @if (erreurCompte()) { <div class="alerte alerte--erreur">{{ erreurCompte() }}</div> }
+        <div class="modale__pied">
+          <button type="button" class="btn" (click)="compteOuvert.set(false)">Annuler</button>
+          <button type="submit" class="btn btn--primaire">Créer le compte</button>
+        </div>
+      </form>
+    </div>
+  }
+
+  @if (formulaireOuvert()) {
+    <app-patient-formulaire [patient]="p" (ferme)="formulaireOuvert.set(false)" (enregistre)="apresModification($event)" />
+  }
+} @else {
+  <div class="chargement">Chargement du dossier…</div>
+}

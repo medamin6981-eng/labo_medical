@@ -1,0 +1,100 @@
+<div class="page">
+  <!-- ===== Bandeau d'accueil ===== -->
+  <section class="bandeau">
+    <div>
+      <h1>Mon espace santé</h1>
+      @if (dossier(); as p) {
+        <p>{{ p.prenom }} {{ p.nom }} · Dossier <span class="mono">{{ p.numeroDossier }}</span></p>
+        @if (p.affiliation; as a) { <span class="badge badge--teal">{{ a.assuranceNom }} – {{ a.tauxCouverture * 100 }} % pris en charge</span> }
+      }
+    </div>
+    <button class="btn" (click)="ouvrirPriseRdv()"><span class="icone">event</span>Prendre rendez-vous</button>
+  </section>
+
+  @if (message(); as m) {
+    <div class="alerte mt" [class]="'alerte mt alerte--' + m.type"><span class="icone">info</span>{{ m.texte }}</div>
+  }
+
+  <div class="grille-principale mt">
+    <!-- ===== Mes résultats ===== -->
+    <section class="carte">
+      <div class="carte__entete">
+        <h2><span class="icone">lab_profile</span>Mes résultats</h2>
+        <span class="doux petit">Seuls les résultats validés par le biologiste apparaissent ici.</span>
+      </div>
+      <div class="resultats">
+        @for (d of demandes(); track d.id) {
+          <article class="resultat">
+            <div class="ligne entre">
+              <span class="doux petit"><span class="icone petite">calendar_today</span> {{ d.dateCreation | date: 'd MMMM yyyy' }}</span>
+              @if (d.statut === 'VALIDEE') { <span class="badge badge--bleu">Nouveau</span> } @else { <span class="badge badge--gris">Consulté</span> }
+            </div>
+            <div class="resultat__titre">{{ examens(d) }}</div>
+            <div class="doux petit">Prescrit par {{ d.medecinPrescripteur }} · {{ d.numero }}</div>
+            <div class="ligne entre">
+              <span class="petit">Reste à payer : <strong>{{ d.partPatient | fcfa }}</strong></span>
+              <a class="btn btn--primaire btn--petit" [routerLink]="['/demandes', d.id, 'compte-rendu']">Voir le compte rendu</a>
+            </div>
+          </article>
+        } @empty {
+          <div class="vide"><span class="icone">hourglass_top</span>Aucun résultat disponible pour l'instant.</div>
+        }
+      </div>
+    </section>
+
+    <!-- ===== Mes rendez-vous ===== -->
+    <section class="carte">
+      <div class="carte__entete"><h2><span class="icone">event</span>Mes prochains rendez-vous</h2></div>
+      @for (r of prochains(); track r.id) {
+        <div class="rdv">
+          <div class="rdv__date">
+            <div class="rdv__jour">{{ r.date | date: 'd' }}</div>
+            <div class="petit">{{ r.date | date: 'MMM' }}</div>
+          </div>
+          <div class="flex-1">
+            <div class="gras">{{ r.motif || 'Prélèvement' }}</div>
+            <div class="doux petit">{{ r.heureDebut }} – {{ r.heureFin }} · {{ r.lieu === 'DOMICILE' ? 'À domicile' : 'Au laboratoire' }}</div>
+          </div>
+          <app-badge [valeur]="r.statut" />
+        </div>
+      } @empty {
+        <div class="vide"><span class="icone">event_available</span>Aucun rendez-vous à venir.</div>
+      }
+    </section>
+  </div>
+</div>
+
+<!-- ===== Prise de rendez-vous ===== -->
+@if (priseRdv()) {
+  <div class="modale-fond" (click)="priseRdv.set(false)">
+    <form class="modale" (click)="$event.stopPropagation()" (ngSubmit)="reserver()">
+      <h2>Prendre rendez-vous</h2>
+      <div class="formulaire">
+        <div class="champ pleine">
+          <label>Créneau disponible *</label>
+          <select name="creneau" [(ngModel)]="form.creneauId">
+            <option [ngValue]="0" disabled>Choisir…</option>
+            @for (c of creneauxLibres(); track c.id) {
+              <option [ngValue]="c.id">{{ c.date | date: 'EEEE d MMM' }} – {{ c.heureDebut }} ({{ c.capacite - c.nbReservations }} place(s))</option>
+            }
+          </select>
+        </div>
+        <div class="champ pleine">
+          <label>Lieu</label>
+          <div class="ligne">
+            <label class="case"><input type="radio" name="lieu" value="LABORATOIRE" [(ngModel)]="form.lieu" />Au laboratoire</label>
+            <label class="case"><input type="radio" name="lieu" value="DOMICILE" [(ngModel)]="form.lieu" />À domicile</label>
+          </div>
+        </div>
+        @if (form.lieu === 'DOMICILE') {
+          <div class="champ pleine"><label>Adresse *</label><input name="adr" [(ngModel)]="form.adresseDomicile" /></div>
+        }
+        <div class="champ pleine"><label>Motif</label><input name="motif" [(ngModel)]="form.motif" placeholder="ex. Bilan de contrôle" /></div>
+      </div>
+      <div class="modale__pied">
+        <button type="button" class="btn" (click)="priseRdv.set(false)">Annuler</button>
+        <button type="submit" class="btn btn--primaire" [disabled]="!form.creneauId">Confirmer</button>
+      </div>
+    </form>
+  </div>
+}

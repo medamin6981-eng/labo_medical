@@ -1,0 +1,108 @@
+<div class="page">
+  <a class="retour" routerLink="/demandes"><span class="icone">arrow_back</span>Demandes</a>
+  <div class="page-entete">
+    <div>
+      <h1>Nouvelle demande d'analyses</h1>
+      <p>Patient, prescription et examens demandés.</p>
+    </div>
+  </div>
+
+  <div class="grille-principale">
+    <div class="pile">
+      <!-- ===== 1. Patient ===== -->
+      <section class="carte">
+        <div class="carte__entete"><h2><span class="etape">1</span>Patient</h2></div>
+        @if (patient(); as p) {
+          <div class="patient-choisi">
+            <app-avatar [nom]="p.nom + ' ' + p.prenom" />
+            <div class="flex-1">
+              <div class="gras">{{ p.nom }} {{ p.prenom }}</div>
+              <div class="doux petit">{{ p.numeroDossier }} · {{ age(p.dateNaissance) }} ans · {{ p.sexe === 'M' ? 'Homme' : 'Femme' }}</div>
+            </div>
+            @if (p.affiliation; as a) {
+              <span class="badge badge--violet">{{ a.assuranceNom }} – {{ a.tauxCouverture * 100 }} %</span>
+            } @else { <span class="badge badge--gris">Sans assurance</span> }
+            <button class="btn btn--petit" (click)="patient.set(null)">Changer</button>
+          </div>
+        } @else {
+          <div class="recherche">
+            <span class="icone">search</span>
+            <input placeholder="Tapez au moins 2 lettres : nom, n° de dossier, téléphone…"
+                   [ngModel]="recherchePatient()" (ngModelChange)="recherchePatient.set($event)" />
+          </div>
+          <div class="resultats-recherche">
+            @for (p of patientsTrouves(); track p.id) {
+              <button class="patient-trouve" (click)="choisirPatient(p)">
+                <app-avatar [nom]="p.nom + ' ' + p.prenom" [petit]="true" />
+                <span class="gras">{{ p.nom }} {{ p.prenom }}</span>
+                <span class="doux mono petit">{{ p.numeroDossier }}</span>
+              </button>
+            }
+          </div>
+          <p class="doux petit">Patient introuvable ? Créez d'abord son dossier dans <a routerLink="/patients">Patients</a>.</p>
+        }
+      </section>
+
+      <!-- ===== 2. Prescription ===== -->
+      <section class="carte">
+        <div class="carte__entete"><h2><span class="etape">2</span>Prescription</h2></div>
+        <div class="formulaire">
+          <div class="champ"><label>Médecin prescripteur *</label><input [(ngModel)]="medecin" placeholder="Dr …" /></div>
+          <div class="champ">
+            <label>Priorité</label>
+            <label class="case urgence"><input type="checkbox" [(ngModel)]="urgence" />Demande urgente</label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== 3. Examens ===== -->
+      <section class="carte">
+        <div class="carte__entete">
+          <h2><span class="etape">3</span>Examens demandés</h2>
+          <div class="actions">
+            @for (b of bilans(); track b.id) {
+              <button class="btn btn--petit" (click)="ajouterBilan(b)"><span class="icone">add</span>{{ b.libelle }}</button>
+            }
+          </div>
+        </div>
+        @for (g of parFamille(); track g.famille) {
+          <div class="famille">{{ g.famille }}</div>
+          <div class="examens">
+            @for (e of g.liste; track e.id) {
+              <label class="examen" [class.coche]="choisis().has(e.id)">
+                <input type="checkbox" [checked]="choisis().has(e.id)" (change)="basculer(e.id)" />
+                <span class="flex-1">
+                  <span class="gras">{{ e.libelle }}</span>
+                  <span class="doux petit bloc">{{ e.code }} · <app-badge [valeur]="e.typeEchantillon" /> · {{ e.delaiHeures }} h</span>
+                </span>
+                <span class="gras">{{ e.prix | fcfa }}</span>
+              </label>
+            }
+          </div>
+        }
+      </section>
+    </div>
+
+    <!-- ===== Récapitulatif ===== -->
+    <aside>
+      <section class="carte recap">
+        <div class="carte__entete"><h2>Récapitulatif</h2></div>
+        @for (e of lignes(); track e.id) {
+          <div class="ligne entre recap__ligne"><span>{{ e.libelle }}</span><span>{{ e.prix | fcfa }}</span></div>
+        } @empty {
+          <div class="vide petit">Aucun examen coché.</div>
+        }
+        <div class="recap__total ligne entre"><span>Total</span><span>{{ total() | fcfa }}</span></div>
+        <div class="ligne entre doux"><span>Part assurance (estimée)</span><span>− {{ estimation().assurance | fcfa }}</span></div>
+        <div class="ligne entre recap__patient"><span>Part patient</span><span>{{ estimation().patient | fcfa }}</span></div>
+        <p class="doux petit">Montant définitif calculé à l'enregistrement, plafond de la convention compris (RG11).</p>
+
+        @if (erreur()) { <div class="alerte alerte--erreur"><span class="icone">error</span>{{ erreur() }}</div> }
+
+        <button class="btn btn--primaire btn--bloc mt" (click)="enregistrer()" [disabled]="enCours()">
+          <span class="icone">save</span>Enregistrer la demande
+        </button>
+      </section>
+    </aside>
+  </div>
+</div>

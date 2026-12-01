@@ -1,0 +1,22 @@
+.retour { display: inline-flex; align-items: center; gap: 4px; color: var(--texte-doux); font-weight: 600; margin-bottom: 14px; }
+.etape { width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 13px;
+  background: var(--primaire); color: #fff; }
+.flex-1 { flex: 1; min-width: 0; }
+.bloc { display: block; margin-top: 2px; }
+.patient-choisi { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px; border-radius: 12px;
+  background: var(--primaire-clair); }
+.resultats-recherche { display: grid; gap: 6px; margin: 10px 0; }
+.patient-trouve { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--bordure);
+  border-radius: 10px; background: #fff; font: inherit; cursor: pointer; text-align: left;
+  &:hover { border-color: var(--primaire); } }
+.urgence { height: 42px; }
+.famille { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texte-doux); margin: 14px 0 8px; }
+.examens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.examen { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--bordure);
+  border-radius: 12px; cursor: pointer;
+  &.coche { border-color: var(--primaire); background: var(--primaire-clair); } }
+.recap { position: sticky; top: 16px; display: grid; gap: 10px; }
+.recap__ligne { font-size: 13px; }
+.recap__total { border-top: 1px dashed var(--bordure); padding-top: 10px; font-weight: 700; }
+.recap__patient { font-size: 18px; font-weight: 800; color: var(--primaire); }
+@media (max-width: 700px) { .examens { grid-template-columns: minmax(0, 1fr); } }

@@ -1,0 +1,151 @@
+<div class="page">
+  <div class="page-entete">
+    <div>
+      <h1>Catalogue des examens</h1>
+      <p>Examens, prix, délais et valeurs de référence selon le sexe et l'âge.</p>
+    </div>
+    @if (auth.aLeRole('ADMIN')) {
+      <button class="btn btn--primaire" (click)="erreur.set(''); formulaireOuvert.set(true)">
+        <span class="icone">add</span>Nouvel examen
+      </button>
+    }
+  </div>
+
+  <div class="onglets">
+    <button class="onglet" [class.actif]="onglet() === 'EXAMENS'" (click)="onglet.set('EXAMENS')">
+      Examens<span class="compteur">{{ examens().length }}</span>
+    </button>
+    <button class="onglet" [class.actif]="onglet() === 'BILANS'" (click)="onglet.set('BILANS')">
+      Bilans<span class="compteur">{{ bilans().length }}</span>
+    </button>
+  </div>
+
+  @if (onglet() === 'EXAMENS') {
+    <div class="filtres">
+      <div class="recherche">
+        <span class="icone">search</span>
+        <input placeholder="Code ou libellé…" [ngModel]="recherche()" (ngModelChange)="recherche.set($event)" />
+      </div>
+      <div class="puces">
+        <button class="puce" [class.actif]="familleChoisie() === null" (click)="familleChoisie.set(null)">Toutes</button>
+        @for (f of familles(); track f.id) {
+          <button class="puce" [class.actif]="familleChoisie() === f.id" (click)="familleChoisie.set(f.id)">{{ f.libelle }}</button>
+        }
+      </div>
+    </div>
+
+    <section class="carte carte--sans-marge">
+      <div class="tableau-conteneur">
+        <table class="tableau">
+          <thead>
+            <tr><th>Code</th><th>Examen</th><th>Famille</th><th>Échantillon</th><th>Prix</th><th>Délai</th><th>Statut</th><th></th></tr>
+          </thead>
+          <tbody>
+            @for (e of affiches(); track e.id) {
+              <tr>
+                <td class="mono gras">{{ e.code }}</td>
+                <td>
+                  <div class="gras">{{ e.libelle }}</div>
+                  <div class="doux petit">Unité : {{ e.unite || '—' }}</div>
+                </td>
+                <td>{{ e.familleLibelle }}</td>
+                <td><app-badge [valeur]="e.typeEchantillon" /></td>
+                <td>{{ e.prix | fcfa }}</td>
+                <td>{{ e.delaiHeures }} h</td>
+                <td><app-badge [valeur]="e.actif ? 'ACTIF' : 'INACTIF'" /></td>
+                <td class="droite">
+                  <div class="actions" style="justify-content: flex-end">
+                    <button class="btn btn--petit" (click)="ouvert.set(ouvert() === e.id ? null : e.id)">
+                      <span class="icone">tune</span>Valeurs
+                    </button>
+                    @if (auth.aLeRole('ADMIN')) {
+                      <button class="btn btn--petit btn--fantome" (click)="basculer(e)"
+                              [title]="e.actif ? 'Désactiver (RG12)' : 'Réactiver'">
+                        <span class="icone">{{ e.actif ? 'toggle_on' : 'toggle_off' }}</span>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+              @if (ouvert() === e.id) {
+                <tr class="details">
+                  <td colspan="8">
+                    <div class="gras petit">Valeurs de référence (RG8)</div>
+                    <div class="refs">
+                      @for (v of e.valeursReference; track v.id) {
+                        <div class="ref">
+                          <span class="badge" [class]="v.sexe === 'M' ? 'badge badge--bleu' : 'badge badge--violet'">{{ v.sexe === 'M' ? 'Homme' : 'Femme' }}</span>
+                          <span>{{ v.ageMin }} – {{ v.ageMax }} ans</span>
+                          <strong>{{ v.valeurMin }} – {{ v.valeurMax }} {{ e.unite }}</strong>
+                        </div>
+                      } @empty { <span class="doux">Résultat qualitatif : pas de bornes.</span> }
+                    </div>
+                  </td>
+                </tr>
+              }
+            } @empty {
+              <tr><td colspan="8"><div class="vide">Aucun examen.</div></td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else {
+    <div class="grille-3">
+      @for (b of bilans(); track b.id) {
+        <section class="carte">
+          <div class="carte__entete">
+            <h3><span class="icone">inventory_2</span>{{ b.libelle }}</h3>
+            <strong>{{ b.prix | fcfa }}</strong>
+          </div>
+          <ul class="liste">
+            @for (l of libellesExamens(b); track $index) { <li>{{ l }}</li> }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+</div>
+
+<!-- ===== Fenêtre « Nouvel examen » (administrateur) ===== -->
+@if (formulaireOuvert()) {
+  <div class="modale-fond" (click)="formulaireOuvert.set(false)">
+    <form class="modale" (click)="$event.stopPropagation()" (ngSubmit)="creer()">
+      <h2>Nouvel examen</h2>
+      <div class="formulaire">
+        <div class="champ"><label>Code *</label><input name="code" [(ngModel)]="nouveau.code" placeholder="ex. TSH" /></div>
+        <div class="champ"><label>Libellé *</label><input name="lib" [(ngModel)]="nouveau.libelle" /></div>
+        <div class="champ">
+          <label>Famille</label>
+          <select name="fam" [(ngModel)]="nouveau.familleId">
+            @for (f of familles(); track f.id) { <option [ngValue]="f.id">{{ f.libelle }}</option> }
+          </select>
+        </div>
+        <div class="champ">
+          <label>Type d'échantillon</label>
+          <select name="type" [(ngModel)]="nouveau.typeEchantillon">
+            @for (t of types; track t) { <option [value]="t">{{ t }}</option> }
+          </select>
+        </div>
+        <div class="champ"><label>Prix (FCFA) *</label><input name="prix" type="number" [(ngModel)]="nouveau.prix" /></div>
+        <div class="champ"><label>Délai (heures)</label><input name="delai" type="number" [(ngModel)]="nouveau.delaiHeures" /></div>
+        <div class="champ"><label>Unité</label><input name="unite" [(ngModel)]="nouveau.unite" placeholder="ex. mUI/L" /></div>
+        <div></div>
+        @for (v of nouveau.valeursReference; track v.sexe; let i = $index) {
+          <div class="champ pleine">
+            <label>Valeurs normales – {{ v.sexe === 'M' ? 'Homme' : 'Femme' }} adulte</label>
+            <div class="ligne">
+              <input [name]="'min' + i" type="number" step="any" [(ngModel)]="v.valeurMin" placeholder="Min" />
+              <input [name]="'max' + i" type="number" step="any" [(ngModel)]="v.valeurMax" placeholder="Max" />
+            </div>
+          </div>
+        }
+      </div>
+      @if (erreur()) { <div class="alerte alerte--erreur mt">{{ erreur() }}</div> }
+      <div class="modale__pied">
+        <button type="button" class="btn" (click)="formulaireOuvert.set(false)">Annuler</button>
+        <button type="submit" class="btn btn--primaire">Créer l'examen</button>
+      </div>
+    </form>
+  </div>
+}

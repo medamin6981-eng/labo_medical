@@ -1,0 +1,88 @@
+<div class="page">
+  <div class="barre-outils pas-imprimer">
+    <button class="btn" (click)="location.back()"><span class="icone">arrow_back</span>Retour</button>
+    <div class="actions">
+      <button class="btn" (click)="imprimer()"><span class="icone">print</span>Imprimer</button>
+      <button class="btn btn--primaire" (click)="telecharger()"><span class="icone">download</span>Télécharger le PDF</button>
+    </div>
+  </div>
+
+  @if (erreur()) {
+    <div class="alerte alerte--info"><span class="icone">info</span>{{ erreur() }}</div>
+  }
+
+  @if (demande(); as d) {
+    <article class="feuille">
+      <!-- ===== En-tête du laboratoire ===== -->
+      <header class="feuille__entete">
+        <div class="labo">
+          <span class="labo__logo"><span class="icone">biotech</span></span>
+          <div>
+            <div class="labo__nom">LaboSanté</div>
+            <div class="petit doux">Laboratoire d'analyses médicales · Bonamoussadi, Douala</div>
+            <div class="petit doux">Tél. +237 233 00 00 00 · contact&#64;labosante.cm</div>
+          </div>
+        </div>
+        <div class="droite">
+          <div class="titre">COMPTE RENDU D'ANALYSES</div>
+          <div class="mono">{{ d.numero }}</div>
+        </div>
+      </header>
+
+      <!-- ===== Identité du patient ===== -->
+      <section class="bloc-patient">
+        <div><span class="doux">Patient</span><strong>{{ d.patientNom }}</strong></div>
+        <div><span class="doux">N° de dossier</span><strong class="mono">{{ patient()?.numeroDossier }}</strong></div>
+        <div><span class="doux">Sexe / Âge</span>
+          <strong>@if (patient(); as p) { {{ p.sexe === 'M' ? 'Masculin' : 'Féminin' }} · {{ age(p.dateNaissance) }} ans }</strong></div>
+        <div><span class="doux">Prescripteur</span><strong>{{ d.medecinPrescripteur }}</strong></div>
+        <div><span class="doux">Date de la demande</span><strong>{{ d.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</strong></div>
+        <div><span class="doux">Édité le</span><strong>{{ compteRendu()?.dateGeneration | date: 'dd/MM/yyyy HH:mm' }}</strong></div>
+      </section>
+
+      <!-- ===== Résultats ===== -->
+      <table class="resultats">
+        <thead>
+          <tr><th>Examen</th><th>Résultat</th><th>Unité</th><th>Valeurs de référence</th><th>Interprétation</th></tr>
+        </thead>
+        <tbody>
+          @for (r of resultats(); track r.id) {
+            <tr [class.hors-norme]="r.indicateur && r.indicateur !== 'NORMAL'">
+              <td><strong>{{ r.examenLibelle }}</strong> <span class="doux mono">({{ r.examenCode }})</span></td>
+              <td class="valeur">
+                {{ r.valeur }}
+                @if (r.indicateur === 'ELEVE') { <span class="fleche">↑</span> }
+                @if (r.indicateur === 'BAS') { <span class="fleche">↓</span> }
+              </td>
+              <td>{{ r.unite }}</td>
+              <td>{{ r.valeurMin !== null ? r.valeurMin + ' – ' + r.valeurMax : '—' }}</td>
+              <td>@if (r.indicateur) { <app-badge [valeur]="r.indicateur" /> }</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- ===== Commentaires ===== -->
+      <section class="commentaire">
+        <div class="gras">Commentaire du biologiste</div>
+        @if (horsNormes().length) {
+          <p>{{ horsNormes().length }} paramètre(s) en dehors des valeurs de référence
+            ({{ codesHorsNormes() }}). À interpréter par le médecin prescripteur
+            en fonction du contexte clinique.</p>
+        } @else {
+          <p>L'ensemble des paramètres analysés se situe dans les valeurs de référence.</p>
+        }
+      </section>
+
+      <!-- ===== Signature ===== -->
+      <footer class="feuille__pied">
+        <div class="petit doux">Valeurs de référence adaptées au sexe et à l'âge du patient.<br />Document généré par LaboSanté.</div>
+        <div class="signature">
+          <div class="doux petit">Validé et signé par</div>
+          <div class="signature__nom">{{ compteRendu()?.signataireNom }}</div>
+          <div class="doux petit">Biologiste</div>
+        </div>
+      </footer>
+    </article>
+  }
+</div>

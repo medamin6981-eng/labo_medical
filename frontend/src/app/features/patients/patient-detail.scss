@@ -1,0 +1,18 @@
+.retour { display: inline-flex; align-items: center; gap: 4px; color: var(--texte-doux); font-weight: 600; margin-bottom: 14px; }
+.entete-patient { display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  app-avatar ::ng-deep .avatar { width: 64px; height: 64px; font-size: 20px; }
+  h1 { font-size: 22px; } }
+.entete-patient__texte { flex: 1; min-width: 200px; }
+
+.chronologie { display: flex; flex-direction: column; gap: 14px; border-left: 2px solid var(--primaire-clair); padding-left: 16px; }
+.chronologie__element { position: relative;
+  &::before { content: ''; position: absolute; left: -23px; top: 3px; width: 12px; height: 12px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--primaire); } }
+.chronologie__carte { border: 1px solid var(--bordure); border-radius: 10px; padding: 10px 12px; margin-top: 6px;
+  display: grid; gap: 6px; }
+
+.carte-assurance { border-radius: var(--rayon); padding: 20px; color: #fff; display: grid; gap: 10px;
+  background: linear-gradient(135deg, #2563eb, #7c3aed); box-shadow: 0 10px 24px rgba(79, 70, 229, 0.3); }
+.carte-assurance__nom { font-size: 18px; font-weight: 800; }
+.carte-assurance__num { font-size: 20px; letter-spacing: 2px; }
+.opaque { opacity: 0.75; font-size: 11px; }
